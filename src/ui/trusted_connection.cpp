@@ -3,7 +3,9 @@
 
 #include "ui/trusted_connection.h"
 
+#include <cutefish-shell-v1-client-protocol.h>
 #include <unistd.h>
+#include <utility>
 
 #include "gpu/egl_context.h"
 #include "ui/application.h"
@@ -51,6 +53,65 @@ std::vector<TrustedConnection::Output> TrustedConnection::outputs() const
 bool TrustedConnection::hasShell() const
 {
     return m_connection->shell() != nullptr;
+}
+
+namespace {
+
+class DockWatch final : public TrustedConnection::DockApplication
+{
+public:
+    DockWatch(wayland::Connection& connection, cutefish_dock_application_v1* proxy,
+              std::function<void(State)> changed)
+        : m_connection(connection), m_proxy(proxy), m_changed(std::move(changed))
+    {
+        static constexpr cutefish_dock_application_v1_listener listener = {
+            [](void* data, cutefish_dock_application_v1*, uint32_t state) {
+                auto notify = static_cast<DockWatch*>(data)->m_changed;
+                switch (state) {
+                case CUTEFISH_DOCK_APPLICATION_V1_STATE_CLOSED: notify(State::Closed); break;
+                case CUTEFISH_DOCK_APPLICATION_V1_STATE_RUNNING: notify(State::Running); break;
+                case CUTEFISH_DOCK_APPLICATION_V1_STATE_MINIMIZED: notify(State::Minimized); break;
+                case CUTEFISH_DOCK_APPLICATION_V1_STATE_FOCUSED: notify(State::Focused); break;
+                }
+            }
+        };
+        cutefish_dock_application_v1_add_listener(m_proxy, &listener, this);
+        m_connection.flush();
+    }
+
+    ~DockWatch() override { cutefish_dock_application_v1_destroy(m_proxy); }
+
+    void activate() override
+    {
+        cutefish_dock_application_v1_activate(m_proxy);
+        m_connection.flush();
+    }
+
+    void minimize() override
+    {
+        cutefish_dock_application_v1_minimize(m_proxy);
+        m_connection.flush();
+    }
+
+private:
+    wayland::Connection& m_connection;
+    cutefish_dock_application_v1* m_proxy;
+    std::function<void(State)> m_changed;
+};
+
+} // namespace
+
+std::unique_ptr<TrustedConnection::DockApplication> TrustedConnection::watchDockApplication(
+    const std::string& appId, std::function<void(DockApplication::State)> changed)
+{
+    auto* shell = m_connection->shell();
+    if (!shell || cutefish_shell_v1_get_version(shell) < CUTEFISH_SHELL_V1_GET_DOCK_APPLICATION_SINCE_VERSION
+        || appId.empty() || appId.find('\0') != std::string::npos || !changed)
+        return nullptr;
+    auto* proxy = cutefish_shell_v1_get_dock_application(shell, appId.c_str());
+    if (!proxy)
+        return nullptr;
+    return std::make_unique<DockWatch>(*m_connection, proxy, std::move(changed));
 }
 
 } // namespace nord::ui

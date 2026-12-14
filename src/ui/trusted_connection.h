@@ -50,6 +50,21 @@ public:
     // Whether the compositor offers the shell interface here.
     bool hasShell() const;
 
+    class DockApplication
+    {
+    public:
+        enum class State { Closed, Running, Minimized, Focused };
+        virtual ~DockApplication() = default;
+        virtual void activate() = 0;
+        virtual void minimize() = 0;
+    };
+
+    // Reports the initial window state, then changes. No program is run
+    // by this interface. The returned watch must go before the connection.
+    // Null on a compositor without application tracking.
+    std::unique_ptr<DockApplication> watchDockApplication(
+        const std::string& appId, std::function<void(DockApplication::State)> changed);
+
 private:
     friend class Window;
 

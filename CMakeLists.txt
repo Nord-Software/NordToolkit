@@ -141,14 +141,17 @@ install(FILES
 )
 
 if(NORD_BUILD_GRAPHICS)
+    if(NOT DEFINED SKIA_SOURCE_DIR)
+        set(SKIA_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/skia")
+    endif()
     install(FILES
-        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/skia/LICENSE"
+        "${SKIA_SOURCE_DIR}/LICENSE"
         DESTINATION
             "${CMAKE_INSTALL_DATADIR}/licenses/nord-toolkit/skia"
     )
 
     install(FILES
-        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/skia/modules/skcms/LICENSE"
+        "${SKIA_SOURCE_DIR}/modules/skcms/LICENSE"
         DESTINATION
             "${CMAKE_INSTALL_DATADIR}/licenses/nord-toolkit/skcms"
     )
