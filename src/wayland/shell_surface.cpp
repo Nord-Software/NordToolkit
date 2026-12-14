@@ -471,6 +471,7 @@ bool ShellSurface::setDesktop(const std::string& outputName)
         m_shellSurface = cutefish_shell_v1_get_shell_surface(m_connection.shell(), m_surface);
         cutefish_shell_surface_v1_add_listener(m_shellSurface, &ShellSurfaceListeners::shellSurface, this);
     }
+    m_isDock = false;
     cutefish_shell_surface_v1_set_role(m_shellSurface, CUTEFISH_SHELL_SURFACE_V1_ROLE_DESKTOP);
     cutefish_shell_surface_v1_set_focus_policy(m_shellSurface, CUTEFISH_SHELL_SURFACE_V1_FOCUS_POLICY_NORMAL);
     if (!outputName.empty())
@@ -497,6 +498,7 @@ bool ShellSurface::setDock(const std::string& outputName)
             m_shellSurface, &ShellSurfaceListeners::shellSurface, this);
     }
 
+    m_isDock = true;
     cutefish_shell_surface_v1_set_role(
         m_shellSurface, CUTEFISH_SHELL_SURFACE_V1_ROLE_DOCK);
 

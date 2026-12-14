@@ -37,8 +37,14 @@ TEST(ShellProtocolTest, DesktopInterfaceIsTheTrimmedOne)
     const std::string xml = stream.str();
 
     EXPECT_EQ(messages(xml, "cutefish_shell_v1", "request"),
-              (std::vector<std::string>{"destroy", "get_shell_surface"}));
+              (std::vector<std::string>{"destroy", "get_shell_surface", "get_dock_application", "get_dock_tasks"}));
     EXPECT_EQ(messages(xml, "cutefish_shell_surface_v1", "request"),
-              (std::vector<std::string>{"destroy", "set_role", "set_focus_policy", "activate", "set_output"}));
+              (std::vector<std::string>{"destroy", "set_role", "set_focus_policy", "activate", "set_output", "set_dock_layout"}));
     EXPECT_EQ(messages(xml, "cutefish_shell_surface_v1", "event"), (std::vector<std::string>{"work_area"}));
+    EXPECT_EQ(messages(xml, "cutefish_dock_application_v1", "request"),
+              (std::vector<std::string>{"destroy", "activate", "minimize"}));
+    EXPECT_EQ(messages(xml, "cutefish_dock_tasks_v1", "request"),
+              (std::vector<std::string>{"destroy", "activate", "minimize", "set_target"}));
+    for (auto* interface : {"cutefish_dock_application_v1", "cutefish_dock_tasks_v1"})
+        EXPECT_EQ(messages(xml, interface, "event"), (std::vector<std::string>{"changed"}));
 }

@@ -442,6 +442,7 @@ public:
 
 private:
     friend class TestDriver;
+    friend class TrustedConnection;
     friend class Application;
     // Repaints and notifies when isActive() differs from what was notified.
     void updateActive();

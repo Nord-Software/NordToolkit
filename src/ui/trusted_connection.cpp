@@ -4,12 +4,15 @@
 #include "ui/trusted_connection.h"
 
 #include <cutefish-shell-v1-client-protocol.h>
+#include <optional>
 #include <unistd.h>
 #include <utility>
 
 #include "gpu/egl_context.h"
 #include "ui/application.h"
+#include "ui/window.h"
 #include "wayland/connection.h"
+#include "wayland/wayland_window.h"
 
 namespace nord::ui {
 
@@ -57,6 +60,62 @@ bool TrustedConnection::hasShell() const
 
 namespace {
 
+using State = TrustedConnection::DockApplication::State;
+
+std::optional<State> dockState(uint32_t state)
+{
+    switch (state) {
+    case CUTEFISH_DOCK_APPLICATION_V1_STATE_CLOSED: return State::Closed;
+    case CUTEFISH_DOCK_APPLICATION_V1_STATE_RUNNING: return State::Running;
+    case CUTEFISH_DOCK_APPLICATION_V1_STATE_MINIMIZED: return State::Minimized;
+    case CUTEFISH_DOCK_APPLICATION_V1_STATE_FOCUSED: return State::Focused;
+    default: return std::nullopt;
+    }
+}
+
+class TaskWatch final : public TrustedConnection::DockTasks
+{
+public:
+    TaskWatch(wayland::Connection& connection, cutefish_dock_tasks_v1* proxy, Changed changed)
+        : m_connection(connection), m_proxy(proxy), m_changed(std::move(changed))
+    {
+        static constexpr cutefish_dock_tasks_v1_listener listener = {
+            [](void* data, cutefish_dock_tasks_v1*, uint32_t token, const char* id, uint32_t state) {
+                auto notify = static_cast<TaskWatch*>(data)->m_changed;
+                if (auto value = dockState(state))
+                    notify(token, id, *value);
+            }
+        };
+        cutefish_dock_tasks_v1_add_listener(m_proxy, &listener, this);
+        m_connection.flush();
+    }
+
+    ~TaskWatch() override { cutefish_dock_tasks_v1_destroy(m_proxy); }
+
+    void activate(uint32_t token) override
+    {
+        cutefish_dock_tasks_v1_activate(m_proxy, token);
+        m_connection.flush();
+    }
+
+    void minimize(uint32_t token) override
+    {
+        cutefish_dock_tasks_v1_minimize(m_proxy, token);
+        m_connection.flush();
+    }
+
+    void setTarget(uint32_t token, int x, int y, int width, int height) override
+    {
+        cutefish_dock_tasks_v1_set_target(m_proxy, token, x, y, width, height);
+        m_connection.flush();
+    }
+
+private:
+    wayland::Connection& m_connection;
+    cutefish_dock_tasks_v1* m_proxy;
+    Changed m_changed;
+};
+
 class DockWatch final : public TrustedConnection::DockApplication
 {
 public:
@@ -67,12 +126,8 @@ public:
         static constexpr cutefish_dock_application_v1_listener listener = {
             [](void* data, cutefish_dock_application_v1*, uint32_t state) {
                 auto notify = static_cast<DockWatch*>(data)->m_changed;
-                switch (state) {
-                case CUTEFISH_DOCK_APPLICATION_V1_STATE_CLOSED: notify(State::Closed); break;
-                case CUTEFISH_DOCK_APPLICATION_V1_STATE_RUNNING: notify(State::Running); break;
-                case CUTEFISH_DOCK_APPLICATION_V1_STATE_MINIMIZED: notify(State::Minimized); break;
-                case CUTEFISH_DOCK_APPLICATION_V1_STATE_FOCUSED: notify(State::Focused); break;
-                }
+                if (auto value = dockState(state))
+                    notify(*value);
             }
         };
         cutefish_dock_application_v1_add_listener(m_proxy, &listener, this);
@@ -100,6 +155,21 @@ private:
 };
 
 } // namespace
+
+std::unique_ptr<TrustedConnection::DockTasks> TrustedConnection::watchDockTasks(
+    Window& dock, DockTasks::Changed changed)
+{
+    auto* shell = m_connection->shell();
+    auto* window = dynamic_cast<wayland::WaylandWindow*>(dock.m_platform.get());
+    if (!shell || cutefish_shell_v1_get_version(shell) < CUTEFISH_SHELL_V1_GET_DOCK_TASKS_SINCE_VERSION
+        || !window || &window->connection() != m_connection.get() || !window->shell()
+        || !window->shell()->isDock() || !changed)
+        return nullptr;
+    auto* proxy = cutefish_shell_v1_get_dock_tasks(shell, window->shell()->surface());
+    if (!proxy)
+        return nullptr;
+    return std::make_unique<TaskWatch>(*m_connection, proxy, std::move(changed));
+}
 
 std::unique_ptr<TrustedConnection::DockApplication> TrustedConnection::watchDockApplication(
     const std::string& appId, std::function<void(DockApplication::State)> changed)

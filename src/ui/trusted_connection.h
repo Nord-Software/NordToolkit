@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -11,6 +12,8 @@
 #include "ui/geometry.h"
 
 namespace nord::ui {
+
+class Window;
 
 namespace gpu {
 class EglContext;
@@ -64,6 +67,21 @@ public:
     // Null on a compositor without application tracking.
     std::unique_ptr<DockApplication> watchDockApplication(
         const std::string& appId, std::function<void(DockApplication::State)> changed);
+
+    // Only on a Dock window belonging to this trusted connection. Tokens
+    // identify existing windows, never an application to install or launch.
+    class DockTasks
+    {
+    public:
+        using Changed = std::function<void(uint32_t, const std::string&, DockApplication::State)>;
+        virtual ~DockTasks() = default;
+        virtual void activate(uint32_t token) = 0;
+        virtual void minimize(uint32_t token) = 0;
+        virtual void setTarget(uint32_t token, int x, int y, int width, int height) = 0;
+    };
+
+    // Null for an incompatible compositor. Destroy the watch before this connection.
+    std::unique_ptr<DockTasks> watchDockTasks(Window& dock, DockTasks::Changed changed);
 
 private:
     friend class Window;

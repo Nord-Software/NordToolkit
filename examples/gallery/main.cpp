@@ -1829,6 +1829,7 @@ int main(int argc, char** argv)
         captureDirectory.empty()
             ? Application::Platform::Automatic
             : Application::Platform::Headless);
+    application.setApplicationId("org.nordos.toolkit-gallery");
     double quitAfter = 0;
     auto theme = loadNordAppearance();
     auto selectedTheme = builtinThemeId(theme);
