@@ -411,7 +411,8 @@ TEST(MenuTest, GlyphsOverGlassKeepTheirColour)
             window.grab();
             Menu menu;
             const size_t plain = menu.addItem("Plain", [] {});
-            menu.setItemIcon(plain, "folder");
+            // Exercise icon compositing even on minimal systems with no folder icon.
+            menu.setItemIcon(plain, CUTEFISH_TOOLKIT_TEST_DATA_DIR "/menu-folder.svg");
             menu.addSubmenu("More")->addItem("Inside", [] {});
             menu.popup(&window, {20, 20});
             Window* popup = menu.window();

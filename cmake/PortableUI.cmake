@@ -37,6 +37,12 @@ list(REMOVE_ITEM UI_SOURCES
     ui/thumbnail_cache.cpp
 )
 
+# Font file inspection uses Fontconfig and Skia's FreeType scanner.
+# DirectWrite and CoreText SDKs do not provide that backend.
+if(WIN32 OR APPLE)
+    list(REMOVE_ITEM UI_SOURCES ui/font_file.cpp)
+endif()
+
 list(APPEND UI_SOURCES
     ui/sdl_platform_window.cpp
     ui/thumbnail_cache_portable.cpp

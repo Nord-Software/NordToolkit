@@ -203,7 +203,8 @@ TEST_F(NordAppearanceTest, CutefishUsesOriginalRenderer)
         EXPECT_EQ(theme.text, original.text);
         EXPECT_EQ(theme.highlight, original.highlight);
         EXPECT_TRUE(theme.fontFamily.empty());
-        EXPECT_EQ(theme.iconTheme, "Cutefish");
+        EXPECT_EQ(theme.iconTheme, original.iconTheme);
+        EXPECT_EQ(theme.iconTheme, "hicolor");
     }
 }
 

@@ -195,6 +195,11 @@ list(REMOVE_ITEM SDK_HEADERS
     ui/trusted_connection.h
 )
 
+# Match the platform-specific sources selected by PortableUI.cmake.
+if(WIN32 OR APPLE)
+    list(REMOVE_ITEM SDK_HEADERS ui/font_file.h)
+endif()
+
 foreach(header IN LISTS SDK_HEADERS)
     install(FILES "${NORD_ROOT}/src/${header}"
         DESTINATION
