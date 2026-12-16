@@ -290,7 +290,8 @@ bool UserApiClient::request(
 
     if (sessionAdvertised_) {
         const bool acceptLargeResponse =
-            operation == "documents.import_text";
+            operation == "documents.import_text" ||
+            operation == "applications.discover";
 
         if (acceptLargeResponse)
             payload.insert(

@@ -621,6 +621,49 @@ TEST_F(SessionTransportTest, LargeSealedRequest)
     dispatchResponse(completed);
 }
 
+TEST_F(SessionTransportTest, ApplicationDiscovery)
+{
+    UserApiClient client(
+        "nord-software", executable, &loop);
+
+    bool completed = false;
+
+    ASSERT_TRUE(client.request(
+        "applications.discover", {},
+        [&](auto result) {
+            EXPECT_TRUE(result.ok);
+            completed = true;
+            loop.quit();
+        }));
+
+    char buffer[65537];
+
+    const auto count = recv(
+        peer, buffer, sizeof(buffer), MSG_DONTWAIT);
+
+    ASSERT_GT(count, 0);
+
+    const auto request = json::Value::parse(
+        std::string_view(
+            buffer, static_cast<size_t>(count)));
+
+    ASSERT_TRUE(request.has_value());
+
+    EXPECT_EQ(
+        (*request)["operation"].toString(),
+        "applications.discover");
+
+    EXPECT_EQ(
+        (*request)["response_transport"].toString(),
+        "sealed-memfd-v1");
+
+    EXPECT_FALSE(request->contains("application"));
+
+    reply(R"({"version":1,"ok":true,"result":[]})");
+
+    dispatchResponse(completed);
+}
+
 TEST_F(SessionTransportTest, LargeRequestHardLimit)
 {
     ASSERT_EQ(setenv(
