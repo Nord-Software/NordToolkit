@@ -76,14 +76,14 @@ The preview installers are not Apple-notarized.
 
 The native NordOS SDK is part of the NordOS development environment.
 
-Use the native development profile:
+For the independent NordOS workspace, use the
+[Forge development guide](https://github.com/serjykalstryke/NordOS/blob/main/docs/DEVELOPMENT.md). From the NordOS checkout,
+`./forge sdk` stages the pinned toolkit, and the independent
+`implementations/nordos-independent/development/nord-dev` launcher
+selects its toolchain without a profile flag.
 
-```sh
-nord-dev --profile native
-```
-
-Native SDK provisioning is documented in the
-[NordOS repository](https://github.com/serjykalstryke/NordOS).
+`nord-dev --profile native` belongs to the earlier profile-based SDK,
+not the independent launcher.
 
 The portable SDL3 SDK does not replace the native NordOS SDK.
 
