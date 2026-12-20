@@ -1,5 +1,11 @@
 # Nord Toolkit — SDL3 Portability
 
+**Historical proof-of-concept notes.** The limitations below are from
+the two December 1 experiments. [Toolkit 1.0 Preview 1](https://github.com/serjykalstryke/NordToolkit/releases/tag/v1.0-preview1)
+later published installers for Linux AMD64, Windows x64, and macOS
+(Intel, Apple Silicon and Universal 2). A published preview is not a
+stable SDK or confirmation that every listed limitation is resolved.
+
 ## Proof of Concept 1
 
 Validated December 1, 2026.
