@@ -1,5 +1,7 @@
 # Nord Toolkit — SDL3 Portability
 
+See [Current project state](PROJECT-STATE.md) for the capabilities, supported builds, and limits of this repository.
+
 **Historical proof-of-concept notes.** The limitations below are from
 the two December 1 experiments. [Toolkit 1.0 Preview 1](https://github.com/serjykalstryke/NordToolkit/releases/tag/v1.0-preview1)
 later published installers for Linux AMD64, Windows x64, and macOS
