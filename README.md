@@ -18,14 +18,14 @@ Electron runtime.
 
 | Platform | Architecture | SDK installer |
 | --- | --- | --- |
-| Linux (Debian 13) | AMD64 | [Download .deb](https://github.com/serjykalstryke/NordToolkit/releases/download/v1.0-preview1/nord-toolkit-linux-amd64.deb) |
-| Windows | x64 | [Download .exe](https://github.com/serjykalstryke/NordToolkit/releases/download/v1.0-preview1/nord-toolkit-windows-x64.exe) |
-| macOS | Intel | [Download .dmg](https://github.com/serjykalstryke/NordToolkit/releases/download/v1.0-preview1/nord-toolkit-macos-intel.dmg) |
-| macOS | Apple Silicon | [Download .dmg](https://github.com/serjykalstryke/NordToolkit/releases/download/v1.0-preview1/nord-toolkit-macos-arm64.dmg) |
-| macOS | Universal 2 | [Download .dmg](https://github.com/serjykalstryke/NordToolkit/releases/download/v1.0-preview1/nord-toolkit-macos-universal2.dmg) |
+| Linux (Debian 13) | AMD64 | [Download .deb](https://github.com/Nord-Software/NordToolkit/releases/download/v1.0-preview1/nord-toolkit-linux-amd64.deb) |
+| Windows | x64 | [Download .exe](https://github.com/Nord-Software/NordToolkit/releases/download/v1.0-preview1/nord-toolkit-windows-x64.exe) |
+| macOS | Intel | [Download .dmg](https://github.com/Nord-Software/NordToolkit/releases/download/v1.0-preview1/nord-toolkit-macos-intel.dmg) |
+| macOS | Apple Silicon | [Download .dmg](https://github.com/Nord-Software/NordToolkit/releases/download/v1.0-preview1/nord-toolkit-macos-arm64.dmg) |
+| macOS | Universal 2 | [Download .dmg](https://github.com/Nord-Software/NordToolkit/releases/download/v1.0-preview1/nord-toolkit-macos-universal2.dmg) |
 
-[Release notes](https://github.com/serjykalstryke/NordToolkit/releases/tag/v1.0-preview1) |
-[SHA-256 checksums](https://github.com/serjykalstryke/NordToolkit/releases/download/v1.0-preview1/SHA256SUMS)
+[Release notes](https://github.com/Nord-Software/NordToolkit/releases/tag/v1.0-preview1) |
+[SHA-256 checksums](https://github.com/Nord-Software/NordToolkit/releases/download/v1.0-preview1/SHA256SUMS)
 
 This is a development preview. Stable API and ABI compatibility
 are not yet guaranteed.
@@ -77,7 +77,7 @@ The preview installers are not Apple-notarized.
 The native NordOS SDK is part of the NordOS development environment.
 
 For the independent NordOS workspace, use the
-[Forge development guide](https://github.com/serjykalstryke/NordOS/blob/main/docs/DEVELOPMENT.md). From the NordOS checkout,
+[Forge development guide](https://github.com/Nord-Software/NordOS/blob/main/docs/DEVELOPMENT.md). From the NordOS checkout,
 `./forge sdk` stages the pinned toolkit, and the independent
 `implementations/nordos-independent/development/nord-dev` launcher
 selects its toolchain without a profile flag.
@@ -313,14 +313,14 @@ Future development includes:
 
 Nord Toolkit is used by or intended to support:
 
-- [NordOS](https://github.com/serjykalstryke/NordOS)
-- [Nord Framework](https://github.com/serjykalstryke/NordFramework)
-- [Nord Compositor](https://github.com/serjykalstryke/NordCompositor)
-- [Nord Settings](https://github.com/serjykalstryke/NordSettings)
-- [Nord Files](https://github.com/serjykalstryke/NordFiles)
-- [Nord Write](https://github.com/serjykalstryke/NordWrite)
-- [TypewriterOS](https://github.com/serjykalstryke/TypewriterOS)
-- [Nord Software Center](https://github.com/serjykalstryke/NordSoftwareCenter)
+- [NordOS](https://github.com/Nord-Software/NordOS)
+- [Nord Framework](https://github.com/Nord-Software/NordFramework)
+- [Nord Compositor](https://github.com/Nord-Software/NordCompositor)
+- [Nord Settings](https://github.com/Nord-Software/NordSettings)
+- [Nord Files](https://github.com/Nord-Software/NordFiles)
+- [Nord Write](https://github.com/Nord-Software/NordWrite)
+- [TypewriterOS](https://github.com/Nord-Software/TypewriterOS)
+- [Nord Software Center](https://github.com/Nord-Software/NordSoftwareCenter)
 
 Nord Toolkit is not restricted to first-party Nord Software
 or applications targeting NordOS.
