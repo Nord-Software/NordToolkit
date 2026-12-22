@@ -14,6 +14,8 @@
 #include "ui/control_renderer.h"
 #include "ui/painter.h"
 #include "ui/theme.h"
+#include "ui/softglass_material.h"
+
 
 namespace nord::ui {
 
@@ -58,12 +60,28 @@ void Icon::setSize(double size)
     requestLayout();
 }
 
+void Icon::setIllumination(double intensity)
+{
+    intensity = std::clamp(intensity, 0., 1.);
+
+    if (m_illumination == intensity)
+        return;
+
+    m_illumination = intensity;
+    requestPaint();
+}
+
 void Icon::paint(Painter& painter)
 {
     if (m_name.empty())
         return;
     const Theme& theme = Theme::current();
-    const Color color = isEnabled() ? (m_color ? m_color->resolve() : theme.text) : theme.disabledText;
+    Color color = isEnabled()
+        ? (m_color ? m_color->resolve() : theme.text)
+        : theme.disabledText;
+
+    if (isEnabled() && theme.palette && m_illumination > 0.)
+        color = softGlassValueLight(m_illumination, theme);
     const Rect rect = iconRect(painter, localRect(), m_size);
     const auto draw = [&](Color pigment, int offset) {
         if (auto image = IconLoader::instance().glyph(
@@ -78,6 +96,37 @@ void Icon::paint(Painter& painter)
             controlRenderersFor(theme).recessedLabelStyle(theme);
 
         if (style) {
+            if (theme.palette && !theme.reduceTransparency) {
+                if (auto image =
+                        IconLoader::instance().engravedGlyph(
+                            m_name,
+                            rect.width,
+                            color,
+                            style->lowerEdge,
+                            style->upperEdge,
+                            painter.scale())) {
+                    // Define the walls of the engraved cavity.
+                    const int depth = std::max(
+                        1, int(std::lround(rect.width * 0.045)));
+
+                    const Color cavityShadow = theme.darkMode
+                        ? Color::rgb(0x000000).withAlpha(0.85)
+                        : Color::rgb(0x172522).withAlpha(0.65);
+
+                    const Color cavityRim = theme.darkMode
+                        ? Color::rgb(0xFFFFFF).withAlpha(0.35)
+                        : Color::rgb(0xFFFFFF).withAlpha(0.95);
+
+                    draw(cavityShadow, -depth);
+                    draw(cavityRim, depth);
+
+                    // Paint the internally shaded optical body.
+                    painter.drawImage(
+                        image.get(), rect.x, rect.y);
+                    return;
+                }
+            }
+
             draw(style->lowerEdge, 1);
             draw(style->upperEdge, -1);
         }

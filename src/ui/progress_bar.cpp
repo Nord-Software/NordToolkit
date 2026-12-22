@@ -111,6 +111,17 @@ void BusyIndicator::setColor(std::optional<Color> color)
     requestPaint();
 }
 
+RectF BusyIndicator::visualRect() const
+{
+    const RectF bounds = localRect();
+    const double side = std::min(bounds.width, bounds.height);
+    const double extent = side * std::sqrt(2.0);
+
+    // Rotation and linear sampling can extend beyond the layout bounds.
+    const double margin = (extent - side) / 2.0 + 2.0;
+    return bounds.adjusted(-margin, -margin, margin, margin);
+}
+
 void BusyIndicator::paint(Painter& painter)
 {
     if (!m_running)

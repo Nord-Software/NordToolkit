@@ -33,6 +33,10 @@ public:
         requestPaint();
     }
 
+    // Optical emission intensity, from zero to one.
+    void setIllumination(double intensity);
+    double illumination() const { return m_illumination; }
+
     void setIconName(std::string name);
     const std::string& iconName() const { return m_name; }
     // Unset is the theme's text colour.
@@ -49,6 +53,7 @@ private:
     std::optional<ColorRecipe> m_color;
     double m_size;
     bool m_recessed = false;
+    double m_illumination = 0.;
 };
 
 // An icon from the user's icon theme, by its freedesktop name, such as an

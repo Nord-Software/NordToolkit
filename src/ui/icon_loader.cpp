@@ -25,6 +25,7 @@
 #include "include/core/SkBitmap.h"
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColorFilter.h"
+#include "include/core/SkColor.h"
 #include "include/core/SkData.h"
 #include "include/core/SkPaint.h"
 #include "include/core/SkStream.h"
@@ -534,6 +535,120 @@ sk_sp<SkImage> IconLoader::glyph(const std::string& name, int size, Color color,
     sk_sp<SkImage> image = renderSvg(loadSvg(std::move(data)), size, &color);
     if (image)
         store(key, image);
+    return image;
+}
+
+sk_sp<SkImage> IconLoader::engravedGlyph(
+    const std::string& name,
+    int size,
+    Color pigment,
+    Color highlight,
+    Color shadow,
+    double scale)
+{
+    if (size <= 0)
+        return nullptr;
+
+    const bool small =
+        size / scale <= 12 + 1e-6 &&
+        name.starts_with("chevron-");
+
+    const std::string key =
+        "engraved:" + name + "@" +
+        std::to_string(size) + ":" +
+        std::to_string(pigment.argb()) + ":" +
+        std::to_string(highlight.argb()) + ":" +
+        std::to_string(shadow.argb()) + ":" +
+        std::to_string(small);
+
+    if (auto image = cached(key))
+        return image;
+
+    auto silhouette = glyph(
+        name, size, Color::rgb(0xFFFFFF), scale);
+
+    if (!silhouette)
+        return nullptr;
+
+    SkBitmap mask;
+
+    if (!mask.tryAllocPixels(
+            SkImageInfo::MakeA8(size, size)) ||
+        !silhouette->readPixels(mask.pixmap(), 0, 0))
+        return glyph(name, size, pigment, scale);
+
+    SkBitmap result;
+
+    if (!result.tryAllocPixels(
+            SkImageInfo::MakeN32Premul(size, size)))
+        return glyph(name, size, pigment, scale);
+
+    const auto coverage = [&](int x, int y) -> double {
+        if (x < 0 || y < 0 || x >= size || y >= size)
+            return 0.0;
+
+        return *mask.getAddr8(x, y) / 255.0;
+    };
+
+    const auto mix = [](double a, double b, double t) {
+        return a + (b - a) * std::clamp(t, 0.0, 1.0);
+    };
+
+    const int depth = std::max(
+        1, int(std::lround(size * 0.055)));
+
+    for (int y = 0; y < size; ++y) {
+        for (int x = 0; x < size; ++x) {
+            const double alpha = coverage(x, y);
+
+            if (alpha == 0.0) {
+                *result.getAddr32(x, y) = 0;
+                continue;
+            }
+
+            const double upper =
+                (coverage(x, y - depth) +
+                 coverage(x - depth, y)) * 0.5;
+
+            const double lower =
+                (coverage(x, y + depth) +
+                 coverage(x + depth, y)) * 0.5;
+
+            const double shade =
+                std::max(0.0, alpha - upper) *
+                shadow.a / 255.0;
+
+            const double light =
+                std::max(0.0, alpha - lower) *
+                highlight.a / 255.0;
+
+            const auto channel = [&](double base,
+                                     double dark,
+                                     double bright) {
+                return uint8_t(std::lround(
+                    mix(mix(base, dark, shade),
+                        bright, light)));
+            };
+
+            const uint8_t a = uint8_t(
+                std::lround(alpha * pigment.a));
+
+            *result.getAddr32(x, y) =
+                SkPreMultiplyARGB(
+                    a,
+                    channel(pigment.r, shadow.r, highlight.r),
+                    channel(pigment.g, shadow.g, highlight.g),
+                    channel(pigment.b, shadow.b, highlight.b));
+        }
+    }
+
+    result.setImmutable();
+
+    auto image = SkImages::RasterFromBitmap(result);
+
+    if (image)
+        store(key, image);
+
     return image;
 }
 
@@ -1152,7 +1267,9 @@ void IconLoader::registerGlyph(const std::string& name, std::string svg)
     m_glyphs[name] = std::move(svg);
     // Drawings of the name made before are stale.
     for (auto it = m_images.begin(); it != m_images.end();) {
-        if (it->first.starts_with("glyph:" + name + "@")) {
+        if (it->first.starts_with("glyph:" + name + "@") ||
+            it->first.starts_with("glyph:" + name + "-small@") ||
+            it->first.starts_with("engraved:" + name + "@")) {
             m_index.erase(it->first);
             it = m_images.erase(it);
         } else {

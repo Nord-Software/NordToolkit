@@ -55,6 +55,7 @@ public:
     double angle() const { return m_angle; }
 
     SizeF sizeHint() const override { return {22, 22}; }
+    RectF visualRect() const override;
 
 protected:
     void paint(Painter& painter) override;

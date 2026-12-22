@@ -1007,4 +1007,39 @@ void paintSoftGlassSelection(
         body, rounding, rounding, paint);
 }
 
+void paintSoftGlassIllumination(
+    Painter& painter,
+    RectF rect,
+    double radius,
+    double intensity,
+    const Theme& theme)
+{
+    intensity = std::clamp(intensity, 0., 1.);
+
+    if (!theme.palette || theme.reduceTransparency ||
+        intensity <= 0. || rect.width <= 0. || rect.height <= 0.)
+        return;
+
+    const auto light = softGlassValueLight(intensity, theme);
+    const double extent = std::min(rect.width, rect.height);
+
+    painter.save();
+    painter.clipRoundedRect(rect, radius);
+
+    constexpr int layers = 12;
+
+    for (int i = 0; i < layers; ++i) {
+        const double inset = extent * 0.022222 * i;
+
+        painter.fillRoundedRect(
+            {rect.x + inset, rect.y + inset,
+             rect.width - inset * 2.,
+             rect.height - inset * 2.},
+            std::max(0., radius - inset * 0.5),
+            light.withAlpha(intensity * 0.025));
+    }
+
+    painter.restore();
+}
+
 } // namespace nord::ui
