@@ -1251,11 +1251,57 @@ Gallery::Gallery(Window& window, bool captureMode)
         contentPages.push_back(materialPage);
         routes[SoftGlass] = materialScroll;
     }
-    auto* controlsPage = categoryPage(Controls);
+    Column* controlsPage = dashboardPage;
+
+    if (!captureMode) {
+        auto* controlsScroll =
+            root->contentPane()->addChild<ScrollView>();
+
+        controlsScroll->setLayoutHints({
+            .fillWidth = true,
+            .fillHeight = true
+        });
+
+        controlsScroll->setRevealFocusedChild(true);
+
+        auto* controlsLayout =
+            controlsScroll->setContent<ConstrainedColumn>(960.);
+
+        controlsPage = controlsLayout->content();
+        controlsPage->setMargins(Margins::all(24));
+        controlsPage->setSpacing(20.);
+
+        scrollPages.push_back(controlsScroll);
+        contentPages.push_back(controlsPage);
+        routes[Controls] = controlsScroll;
+    }
     auto* navigationPage = categoryPage(Navigation);
     auto* surfacesPage = categoryPage(Surfaces);
     auto* dataPage = categoryPage(DataPresentation);
-    auto* inputsPage = categoryPage(Inputs);
+    Column* inputsPage = dashboardPage;
+
+    if (!captureMode) {
+        auto* inputsScroll =
+            root->contentPane()->addChild<ScrollView>();
+
+        inputsScroll->setLayoutHints({
+            .fillWidth = true,
+            .fillHeight = true
+        });
+
+        inputsScroll->setRevealFocusedChild(true);
+
+        auto* inputsLayout =
+            inputsScroll->setContent<ConstrainedColumn>(960.);
+
+        inputsPage = inputsLayout->content();
+        inputsPage->setMargins(Margins::all(24));
+        inputsPage->setSpacing(20.);
+
+        scrollPages.push_back(inputsScroll);
+        contentPages.push_back(inputsPage);
+        routes[Inputs] = inputsScroll;
+    }
     auto* feedbackPage = categoryPage(Feedback);
     Column* motionPage = dashboardPage;
 
@@ -2087,7 +2133,82 @@ Gallery::Gallery(Window& window, bool captureMode)
 
     page = inputsPage;
 
-    heading(page, "Choices");
+    auto* inputsRoot = inputsPage;
+
+    if (!captureMode) {
+        auto* hero = inputsRoot->addChild<FrostedSurface>(
+            FrostedRole::Navigation);
+
+        hero->setLayoutHints({.fillWidth = true});
+        hero->setMargins(Margins::all(26));
+        hero->setSpacing(14.);
+        hero->setCornerRadius(20.);
+        hero->setDensity(0.82);
+
+        const auto addHeroLabel =
+            [hero](const char* text, double size, int weight) {
+                auto* label = hero->addChild<Label>(text);
+                label->setFontSize(size);
+                label->setWeight(weight);
+                label->setWrap(true);
+                label->setLayoutHints({.fillWidth = true});
+
+                label->setColor(ColorRecipe{
+                    [](const ColorProvider& provider) {
+                        const auto& theme = provider.theme();
+                        return softGlassColors(
+                            theme.palette.value_or(
+                                SoftGlassPalette::Boreal),
+                            theme.darkMode).navText;
+                    }});
+            };
+
+        addHeroLabel("NORD TOOLKIT / COMPONENTS", 11, 600);
+        addHeroLabel("Expression and choice.", 36, 600);
+        addHeroLabel(
+            "Comfortable entry. Clear selection.", 20, 600);
+        addHeroLabel(
+            "Native input components provide familiar, "
+            "responsive ways to enter information, select "
+            "options and express intent.",
+            14, 400);
+    }
+
+    const auto inputPanel =
+        [inputsRoot, captureMode](
+            const char* title,
+            const char* description) -> Column* {
+
+            if (captureMode) {
+                heading(inputsRoot, title);
+                return inputsRoot;
+            }
+
+            auto* panel =
+                inputsRoot->addChild<FrostedSurface>(
+                    FrostedRole::Structural);
+
+            panel->setLayoutHints({.fillWidth = true});
+            panel->setMargins(Margins::all(22));
+            panel->setSpacing(16.);
+            panel->setCornerRadius(16.);
+
+            auto* label = panel->addChild<Label>(title);
+            label->setFontSize(24);
+            label->setWeight(600);
+            label->setWrap(true);
+
+            auto* copy = panel->addChild<Label>(description);
+            copy->setWrap(true);
+            copy->setLayoutHints({.fillWidth = true});
+
+            return panel;
+        };
+
+    page = inputPanel(
+        "Selection inputs",
+        "Segmented controls, dropdown menus and tabs present "
+        "distinct choices with clearly identifiable active states.");
     Row* choices = row(page);
     choices->addChild<SegmentedControl>(std::vector<std::string>{"Day", "Week", "Month"});
     choices->addChild<ComboBox>(std::vector<std::string>{"Automatic", "Light", "Dark"});
@@ -2600,12 +2721,31 @@ Gallery::Gallery(Window& window, bool captureMode)
         };
     }
 
-    page = inputsPage;
-
-    heading(page, "Text");
+    page = inputPanel(
+        "Text fields",
+        "Single-line entry provides a comfortable surface "
+        "for names, queries and short values.");
     TextField* field = page->addChild<TextField>();
     field->setPlaceholder("Search");
     field->setLayoutHints({.fillWidth = true});
+    if (!captureMode) {
+        auto* searchExample =
+            page->addChild<SearchField>("Search documents");
+
+        searchExample->setLayoutHints({.fillWidth = true});
+
+        auto* unavailableInput =
+            page->addChild<TextField>("Unavailable input");
+
+        unavailableInput->setLayoutHints({.fillWidth = true});
+        unavailableInput->setEnabled(false);
+
+        page = inputPanel(
+            "Multiline editing",
+            "A spacious writing surface for longer passages, "
+            "notes and structured textual information.");
+    }
+
     TextArea* area = page->addChild<TextArea>("Notes that run on to a second line\nand a third");
     area->setPlaceholder("Notes");
     area->setPadding(Margins::all(12));
