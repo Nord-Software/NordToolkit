@@ -2750,9 +2750,94 @@ Gallery::Gallery(Window& window, bool captureMode)
             };
     }
 
-    page = dataPage;
+    auto* dataRoot = dataPage;
 
-    heading(page, "Data Grid");
+    if (!captureMode) {
+        auto* hero = dataRoot->addChild<FrostedSurface>(
+            FrostedRole::Navigation);
+
+        hero->setLayoutHints({.fillWidth = true});
+        hero->setMargins(Margins::all(26));
+        hero->setSpacing(14.);
+        hero->setCornerRadius(20.);
+        hero->setDensity(.82);
+
+        const ColorRecipe foreground{
+            [](const ColorProvider& provider) {
+                const auto& theme = Theme::current();
+                return theme.palette
+                    ? softGlassColors(
+                        *theme.palette,
+                        provider.darkMode()).navText
+                    : theme.text;
+            }
+        };
+
+        const auto editorial = [&](
+            const char* text, double size, int weight) {
+
+            auto* label = hero->addChild<Label>(text);
+            label->setFontSize(size);
+            label->setWeight(weight);
+            label->setWrap(true);
+            label->setLayoutHints({.fillWidth = true});
+            label->setColor(foreground);
+            return label;
+        };
+
+        editorial("NORD TOOLKIT / COMPONENTS", 11, 600)
+            ->setLetterSpacing(2.);
+
+        editorial("Information with structure.", 36, 600);
+
+        editorial(
+            "Readable data. Discoverable relationships.",
+            20, 600);
+
+        editorial(
+            "Explore structured information through native "
+            "components designed for comfortable reading, "
+            "direct interaction and hierarchical discovery.",
+            14, 400);
+    }
+
+    const auto dataPanel = [dataRoot, captureMode](
+        const char* title,
+        const char* description) -> Column* {
+
+        if (captureMode) {
+            heading(dataRoot, title);
+            return dataRoot;
+        }
+
+        auto* panel = dataRoot->addChild<FrostedSurface>(
+            FrostedRole::Structural);
+
+        panel->setLayoutHints({.fillWidth = true});
+        panel->setMargins(Margins::all(22));
+        panel->setSpacing(16.);
+        panel->setCornerRadius(16.);
+
+        auto* name = panel->addChild<Label>(title);
+        name->setFontSize(24);
+        name->setWeight(600);
+        name->setWrap(true);
+
+        auto* copy = panel->addChild<Label>(description);
+        copy->setWrap(true);
+        copy->setLayoutHints({.fillWidth = true});
+
+        return panel;
+    };
+
+    page = dataRoot;
+
+
+    page = dataPanel(
+        "Data Grid",
+        "Structured records bring text, numerical values, "
+        "completion states and contextual actions into a "
+        "single interactive surface.");
 
     {
         auto model = std::make_shared<SimpleDataGridModel>(
@@ -2806,6 +2891,7 @@ Gallery::Gallery(Window& window, bool captureMode)
 
         auto* grid = page->addChild<DataGrid>();
 
+        grid->setLayoutHints({.fillWidth = true});
         grid->setModel(model);
         grid->setRowHeight(42);
         grid->setHeaderHeight(42);
@@ -2838,7 +2924,12 @@ Gallery::Gallery(Window& window, bool captureMode)
             };
     }
 
-    heading(page, "Nested Data Grid");
+
+    page = dataPanel(
+        "Nested Data Grid",
+        "Explore related records without losing your place. "
+        "Linked destinations and breadcrumbs preserve "
+        "context throughout a data hierarchy.");
 
     {
         auto navigator =
@@ -3092,7 +3183,12 @@ Gallery::Gallery(Window& window, bool captureMode)
         refresh();
     }
 
-    heading(page, "Tree View");
+
+    page = dataPanel(
+        "Tree View",
+        "Expandable branches reveal relationships between "
+        "records while allowing unrelated information "
+        "to remain comfortably out of view.");
 
     {
         auto model = std::make_shared<TreeModel>();
