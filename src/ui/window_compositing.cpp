@@ -8,6 +8,7 @@
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkRRect.h"
+#include "ui/window_chrome.h"
 #include "include/core/SkImage.h"
 #include "include/core/SkMatrix.h"
 #include "include/core/SkSurface.h"
@@ -633,7 +634,8 @@ void Window::paintContent(SkCanvas* canvas, const SkRegion* region)
             m_toolTip->paintTree(painter, region);
 
         // Remove framebuffer pixels outside the rounded window.
-        if (!m_states.maximized &&
+        if (dynamic_cast<WindowChrome*>(m_contentView.get()) &&
+            !m_states.maximized &&
             !m_states.fullScreen &&
             !m_states.tiled) {
 
