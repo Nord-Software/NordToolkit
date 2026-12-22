@@ -397,6 +397,7 @@ public:
             SDL_WindowFlags flags =
                 SDL_WINDOW_HIDDEN |
                 SDL_WINDOW_BORDERLESS |
+                SDL_WINDOW_TRANSPARENT |
                 SDL_WINDOW_HIGH_PIXEL_DENSITY;
 
             if (m_resizable)
