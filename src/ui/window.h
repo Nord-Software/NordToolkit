@@ -236,6 +236,7 @@ public:
     void setBackgroundGlass(const std::optional<GlassMaterial>& material);
     // Whether the compositor draws the blur and glass asked for above.
     bool backgroundGlassAvailable() const;
+    bool backgroundTransparencyAvailable() const;
     // A size the window picks itself keeps its centre where it was, instead
     // of its top left corner, as cutefish_window_hints_v1's center anchor.
     void setResizeAroundCenter(bool aroundCenter);

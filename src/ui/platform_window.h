@@ -115,6 +115,12 @@ public:
     virtual void setGlass(const std::optional<GlassMaterial>&) {}
     // Whether the compositor draws blur and glass behind this window.
     virtual bool glassAvailable() const { return false; }
+
+    // Per-pixel window transparency without requiring backdrop blur.
+    virtual bool transparencyAvailable() const
+    {
+        return glassAvailable();
+    }
     virtual void setResizeAroundCenter(bool) {}
     virtual void setSkipTaskbar(bool) {}
     virtual void setAlwaysOnTop(bool) {}

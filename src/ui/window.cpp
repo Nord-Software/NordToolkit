@@ -647,6 +647,11 @@ bool Window::backgroundGlassAvailable() const
     return m_platform->glassAvailable();
 }
 
+bool Window::backgroundTransparencyAvailable() const
+{
+    return m_platform->transparencyAvailable();
+}
+
 void Window::setTransientForForeign(const std::string& handle, bool modal)
 {
     m_platform->setForeignParent(handle, modal);
