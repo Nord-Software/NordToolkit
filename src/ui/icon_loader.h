@@ -29,6 +29,14 @@ public:
     // size; the scale tells its logical size, which picks the heavier
     // -small chevrons at 12 and below.
     sk_sp<SkImage> glyph(const std::string& name, int size, Color color, double scale = 1);
+    sk_sp<SkImage> engravedGlyph(
+        const std::string& name,
+        int size,
+        Color pigment,
+        Color highlight,
+        Color shadow,
+        double scale = 1);
+
     // An icon of the theme, its parents or hicolor, for an item of the
     // logical size at the scale: the file the lookup picks, at the device
     // size, a smaller picture stretched as an item stretches it; null when

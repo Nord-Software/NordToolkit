@@ -808,6 +808,55 @@ private:
     int m_principle;
 };
 
+class OpticalIconTile : public View
+{
+public:
+    explicit OpticalIconTile(const std::string& name)
+    {
+        m_icon = addChild<Icon>(name, 40);
+        m_icon->setRecessed(true);
+    }
+
+    void setIllumination(double value)
+    {
+        m_illumination = std::clamp(value, 0., 1.);
+        m_icon->setIllumination(m_illumination);
+        requestPaint();
+    }
+
+    SizeF sizeHint() const override
+    {
+        return {72., 72.};
+    }
+
+    void layout() override
+    {
+        const auto r = localRect();
+
+        m_icon->setGeometry({
+            (r.width - 40.) / 2.,
+            (r.height - 40.) / 2.,
+            40., 40.
+        });
+    }
+
+    void paint(Painter& painter) override
+    {
+        paintSoftGlassMaterial(
+            painter, localRect(), 16.,
+            SoftGlassMaterial::Resin,
+            Theme::current());
+
+        paintSoftGlassIllumination(
+            painter, localRect(), 16.,
+            m_illumination, Theme::current());
+    }
+
+private:
+    Icon* m_icon = nullptr;
+    double m_illumination = 0.;
+};
+
 class Gallery
 {
 public:
@@ -972,7 +1021,29 @@ Gallery::Gallery(Window& window, bool captureMode)
     auto* inputsPage = categoryPage(Inputs);
     auto* feedbackPage = categoryPage(Feedback);
     auto* motionPage = categoryPage(Motion);
-    auto* iconsPage = categoryPage(Iconography);
+    Column* iconsPage = dashboardPage;
+
+    if (!captureMode) {
+        auto* iconScroll =
+            root->contentPane()->addChild<ScrollView>();
+
+        iconScroll->setLayoutHints({
+            .fillWidth = true, .fillHeight = true
+        });
+
+        iconScroll->setRevealFocusedChild(true);
+
+        auto* iconLayout =
+            iconScroll->setContent<ConstrainedColumn>(960.);
+
+        iconsPage = iconLayout->content();
+        iconsPage->setMargins(Margins::all(24));
+        iconsPage->setSpacing(20.);
+
+        scrollPages.push_back(iconScroll);
+        contentPages.push_back(iconsPage);
+        routes[Iconography] = iconScroll;
+    }
 
     Column* page = dashboardPage;
 
@@ -2372,14 +2443,319 @@ Gallery::Gallery(Window& window, bool captureMode)
 
     page = iconsPage;
 
-    heading(page, "Icons");
-    Row* glyphs = row(page);
-    for (const char* name : {"check", "chevron-down", "chevron-right", "close", "search", "refresh",
-                             "info", "lock", "folder", "network-wireless-connected-100"})
-        glyphs->addChild<Icon>(name, 16);
+    if (!captureMode) {
+        const auto editorial =
+            [](Column* parent, const std::string& text,
+               double size, int weight = 400) {
+                auto* label = parent->addChild<Label>(text);
+                label->setFontSize(size);
+                label->setWeight(weight);
+                label->setWrap(true);
+                label->setLayoutHints({.fillWidth = true});
+                return label;
+            };
+
+        const auto panel = [&](Column* parent) {
+            auto* surface =
+                parent->addChild<FrostedSurface>(
+                    FrostedRole::Structural);
+
+            surface->setLayoutHints({.fillWidth = true});
+            surface->setMargins(Margins::all(22));
+            surface->setSpacing(14.);
+            surface->setCornerRadius(16.);
+            return surface;
+        };
+
+        // Editorial introduction.
+
+        auto* hero =
+            page->addChild<FrostedSurface>(
+                FrostedRole::Navigation);
+
+        hero->setLayoutHints({.fillWidth = true});
+        hero->setMargins(Margins::all(26));
+        hero->setSpacing(14.);
+        hero->setCornerRadius(20.);
+        hero->setDensity(0.82);
+
+        const ColorRecipe heroForeground{
+            [](const ColorProvider& provider) {
+                const auto& theme = Theme::current();
+
+                return theme.palette
+                    ? softGlassColors(
+                        *theme.palette,
+                        provider.darkMode()).navText
+                    : theme.text;
+            }
+        };
+
+        auto* eyebrow = editorial(
+            hero, "THE SOFTGLASS DESIGN LANGUAGE", 11, 600);
+
+        eyebrow->setLetterSpacing(2.);
+        eyebrow->setColor(heroForeground);
+
+        editorial(hero,
+            "Symbols with substance.", 36, 600)
+            ->setColor(heroForeground);
+
+        editorial(hero,
+            "Recognizable forms. Tangible depth. Meaningful light.",
+            20, 600)->setColor(heroForeground);
+
+        editorial(hero,
+            "SoftGlass iconography brings familiar symbols into "
+            "the physical language of optical resin. Sculpted "
+            "geometry, engraving and internal illumination "
+            "communicate purpose and interaction.",
+            14)->setColor(heroForeground);
+
+        auto* heroArtwork =
+            hero->addChild<ContentGrid>(5, 72., 72.);
+
+        heroArtwork->setLayoutHints({.fillWidth = true});
+
+        for (const char* name : {
+                "search", "folder", "lock", "check",
+                "network-wireless-connected-100"}) {
+            auto* tile =
+                heroArtwork->addChild<OpticalIconTile>(name);
+            tile->setIllumination(0.8);
+        }
+
+        editorial(page, "Optical treatments", 26, 600);
+
+        auto* treatments = panel(page);
+
+        editorial(treatments, "01 / FLAT", 11, 600);
+        editorial(treatments, "Clarity without material depth.",
+                  20, 600);
+
+        editorial(treatments,
+            "Flat glyphs communicate information directly. "
+            "Use them where a physical surface is unnecessary.",
+            14);
+
+        auto* flat = row(treatments);
+
+        for (const char* name : {
+                "search", "folder", "lock", "check",
+                "network-wireless-connected-100"})
+            flat->addChild<Icon>(name, 40.);
+
+        editorial(treatments, "02 / ENGRAVED", 11, 600);
+        editorial(treatments, "Carved into the optical body.",
+                  20, 600);
+
+        editorial(treatments,
+            "Directional shadows and polished cavity edges "
+            "integrate the glyph into its surrounding material.",
+            14);
+
+        auto* engraved =
+            treatments->addChild<ContentGrid>(5, 72., 72.);
+
+        engraved->setLayoutHints({.fillWidth = true});
+
+        for (const char* name : {
+                "search", "folder", "lock", "check",
+                "network-wireless-connected-100"})
+            engraved->addChild<OpticalIconTile>(name);
+
+        editorial(treatments, "03 / ILLUMINATED", 11, 600);
+        editorial(treatments, "Light from within.", 20, 600);
+
+        editorial(treatments,
+            "Emission illuminates both the engraved symbol "
+            "and its surrounding resin. Use illumination to "
+            "communicate meaningful states and changing values.",
+            14);
+
+        auto* illuminated =
+            treatments->addChild<ContentGrid>(5, 72., 72.);
+
+        illuminated->setLayoutHints({.fillWidth = true});
+
+        std::vector<OpticalIconTile*> illuminatedTiles;
+
+        for (const char* name : {
+                "search", "folder", "lock", "check",
+                "network-wireless-connected-100"}) {
+            auto* tile =
+                illuminated->addChild<OpticalIconTile>(name);
+
+            tile->setIllumination(0.8);
+            illuminatedTiles.push_back(tile);
+        }
+
+        auto* modes =
+            treatments->addChild<SegmentedControl>(
+                std::vector<std::string>{
+                    "Off", "Low", "Medium", "High", "Full"
+                });
+
+        modes->setLayoutHints({.fillWidth = true});
+        modes->setCurrentIndex(3);
+
+        modes->onCurrentChanged =
+            [illuminatedTiles](int index) {
+                const double levels[] = {
+                    0., 0.25, 0.5, 0.8, 1.
+                };
+
+                if (index < 0 || index >= 5)
+                    return;
+
+                for (auto* tile : illuminatedTiles)
+                    tile->setIllumination(levels[index]);
+            };
+
+        // Size reference.
+
+        editorial(page, "Scale and legibility", 26, 600);
+
+        auto* scalePanel = panel(page);
+
+        editorial(scalePanel,
+            "Recognizable at every scale.", 20, 600);
+
+        editorial(scalePanel,
+            "Compare flat and engraved glyphs at common "
+            "interface sizes.", 14);
+
+        for (double size : {16., 24., 32., 48.}) {
+            editorial(scalePanel,
+                std::to_string(int(size)) + " px", 14, 600);
+
+            for (bool recessed : {false, true}) {
+                auto* samples = row(scalePanel);
+
+                auto* label = samples->addChild<Label>(
+                    recessed ? "Engraved" : "Flat");
+
+                label->setLayoutHints({
+                    .preferredWidth = 90.
+                });
+
+                for (const char* name : {
+                        "search", "folder", "lock", "check",
+                        "network-wireless-connected-100"}) {
+                    auto* icon =
+                        samples->addChild<Icon>(name, size);
+
+                    icon->setRecessed(recessed);
+                }
+            }
+        }
+
+        // Complete bundled glyph reference.
+
+        editorial(page, "The SoftGlass glyph library", 26, 600);
+
+        editorial(page,
+            "49 native interface glyphs, organized by purpose. "
+            "Each identifier can be used directly with the "
+            "Nord Toolkit Icon component.", 14);
+
+        const auto family =
+            [&](const char* title,
+                std::initializer_list<const char*> names) {
+                auto* section = panel(page);
+
+                editorial(section, title, 22, 600);
+
+                auto* grid =
+                    section->addChild<ContentGrid>(
+                        5, 132., 160.);
+
+                grid->setLayoutHints({.fillWidth = true});
+
+                for (const char* name : names) {
+                    auto* cell = grid->addChild<Column>();
+
+                    cell->setSpacing(8.);
+                    cell->setLayoutHints({.fillWidth = true});
+
+                    cell->addChild<OpticalIconTile>(name);
+
+                    editorial(cell, name, 11);
+                }
+            };
+
+        family("General actions", {
+            "search", "check", "close", "clear",
+            "refresh", "info", "star"
+        });
+
+        family("Navigation", {
+            "angle-right", "chevron-left", "chevron-right",
+            "chevron-up", "chevron-down", "sidebar",
+            "chevron-left-small", "chevron-right-small",
+            "chevron-up-small", "chevron-down-small"
+        });
+
+        family("Window management", {
+            "window-add", "window-close", "window-menu",
+            "window-minimize", "window-maximize",
+            "window-restore", "window-control-close",
+            "window-control-minimize",
+            "window-control-maximize",
+            "window-control-restore"
+        });
+
+        family("Files and organization", {
+            "folder", "file", "book", "notebook",
+            "feather", "image", "grid", "list"
+        });
+
+        family("Media and applications", {
+            "audio-volume-zero", "audio-volume-high",
+            "nord-category-apps", "nord-category-music",
+            "nord-category-videos"
+        });
+
+        family("Connectivity and security", {
+            "globe", "lock", "network-vpn",
+            "network-wireless-connected-00",
+            "network-wireless-connected-33",
+            "network-wireless-connected-66",
+            "network-wireless-connected-100",
+            "network-wireless-disabled",
+            "network-wireless-hotspot"
+        });
+
+        editorial(page, "Application and system icons", 26, 600);
+
+        editorial(page,
+            "ThemeIcon supports external icon themes for "
+            "application artwork and system resources. These "
+            "are distinct from the bundled SoftGlass glyphs.",
+            14);
+    }
+
+    // Retain the original compact samples for capture mode.
+
+    if (captureMode) {
+        heading(page, "Icons");
+
+        Row* glyphs = row(page);
+
+        for (const char* name : {
+                "check", "chevron-down", "chevron-right",
+                "close", "search", "refresh", "info",
+                "lock", "folder",
+                "network-wireless-connected-100"})
+            glyphs->addChild<Icon>(name, 16);
+    }
+
     Row* themeIcons = row(page);
-    for (const char* name : {"system-file-manager", "utilities-terminal", "preferences-system",
-                             "folder", "folder-documents", "user-trash"})
+
+    for (const char* name : {
+            "system-file-manager", "utilities-terminal",
+            "preferences-system", "folder",
+            "folder-documents", "user-trash"})
         themeIcons->addChild<ThemeIcon>(name, 32);
 
     auto* overviewScroll =

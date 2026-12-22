@@ -71,6 +71,15 @@ double softGlassContentOffset(
 // Continuous-value illumination.
 Color softGlassValueLight(double value, const Theme& theme);
 
+// Diffuse internal emission through an existing optical surface.
+void paintSoftGlassIllumination(
+    Painter& painter,
+    RectF rect,
+    double radius,
+    double intensity,
+    const Theme& theme = Theme::current());
+
+
 void paintSoftGlassValueTrack(
     Painter& painter,
     RectF rect,
