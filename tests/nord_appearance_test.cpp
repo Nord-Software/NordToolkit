@@ -112,7 +112,8 @@ TEST_F(NordAppearanceTest, AllPalettesSupportBothModes)
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         const auto light =
             softGlassTheme(Theme::light(), palette, false);
@@ -138,7 +139,8 @@ TEST_F(NordAppearanceTest, AlternateModePreservesPalette)
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         Theme::setCurrent(
             softGlassTheme(Theme::light(), palette, false));
@@ -2612,7 +2614,8 @@ TEST_F(NordAppearanceTest, SidebarUsesCompositorBackdrop)
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         TestInput::setGlassAvailable(true);
 

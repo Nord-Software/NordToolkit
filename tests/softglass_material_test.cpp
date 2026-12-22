@@ -164,7 +164,8 @@ TEST(SoftGlassMaterialTest, IlluminationFollowsState)
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         const auto theme =
             softGlassTheme(Theme::light(), palette, true);
@@ -199,7 +200,8 @@ TEST(SoftGlassMaterialTest, RestingResinHasBaseIllumination)
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         auto theme =
             softGlassTheme(Theme::light(), palette, true);
@@ -281,7 +283,8 @@ TEST(SoftGlassMaterialTest, NativeButtonLightsWhenPressed)
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         const auto theme =
             softGlassTheme(Theme::light(), palette, true);
@@ -346,7 +349,8 @@ void verifySoftGlassToggle(
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         auto theme =
             softGlassTheme(Theme::light(), palette, true);
@@ -486,7 +490,8 @@ void verifySoftGlassSegments(SegmentedControl::Style style)
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         const auto theme =
             softGlassTheme(Theme::light(), palette, true);
@@ -603,7 +608,8 @@ void verifyContinuousIllumination(
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         const auto theme =
             softGlassTheme(Theme::light(), palette, true);
@@ -705,7 +711,8 @@ TEST(SoftGlassMaterialTest, DewdropPreservesTextSurface)
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         for (bool dark : {false, true}) {
             const auto theme = softGlassTheme(
@@ -767,7 +774,8 @@ TEST(SoftGlassMaterialTest, DewdropScrollbarIllumination)
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         const auto theme =
             softGlassTheme(Theme::light(), palette, true);

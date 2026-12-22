@@ -43,6 +43,9 @@ Color resinFace(SoftGlassMaterial kind, const SoftGlassColors& roles, bool dark)
 // Optical illumination targets, not replacements for the source pigments.
 Color emissionLight(SoftGlassPalette palette)
 {
+    if (palette == SoftGlassPalette::Aurora)
+        return softGlassColors(palette, true).emission;
+
     switch (palette) {
     case SoftGlassPalette::Boreal:
         return Color::rgb(0xC6FF78);

@@ -18,7 +18,8 @@ struct Palette {
 constexpr std::array palettes{
     Palette{"Boreal", 0xE7E9E5, 0xCDD4CF, 0x9EA9A2, 0x343E3B, 0x526C60, 0x91A68A, 0x9C8875, 0xA5C4CB},
     Palette{"Arctic", 0xE5E9EF, 0xCDD8DF, 0x97A7B5, 0x343F4B, 0x587B91, 0xA3B5A4, 0xB4A493, 0xA5CAD7},
-    Palette{"Tundra", 0xE9E6DE, 0xD5D3C9, 0xABA99C, 0x3C403C, 0x637763, 0xA2AE91, 0xA18B77, 0x9DB5BA}
+    Palette{"Tundra", 0xE9E6DE, 0xD5D3C9, 0xABA99C, 0x3C403C, 0x637763, 0xA2AE91, 0xA18B77, 0x9DB5BA},
+    Palette{"Aurora", 0xE1F0F2, 0xBBD8DF, 0x789DAE, 0x192F40, 0x287E91, 0x36DFA1, 0x9183B8, 0x65CFF0}
 };
 Color mix(Color a, Color b, double t) {
     auto channel = [t](int x, int y) { return static_cast<uint8_t>(std::lround(x + (y - x) * t)); };
@@ -48,6 +49,12 @@ SoftGlassColors colors(const Palette& p, bool dark) {
     const auto pigment = p.name == std::string_view("Arctic") ? p.atmosphere
                        : p.name == std::string_view("Tundra") ? p.earth : p.soft;
     r.emission = illuminate(pigment, p.light);
+
+    // Aurora uses a brighter emerald light source.
+    // Its optical identity is deliberately more luminous.
+    if (p.name == std::string_view("Aurora")) {
+        r.emission = Color::rgb(0x42FFB5);
+    }
     // The resin absorbs a little of the main color even when its light is
     // off. Tundra's earth pigment shifts its optical body toward amber.
     const Color bodyTint = illuminate(p.name == std::string_view("Tundra") ? p.earth : p.mainAccent, p.mid);

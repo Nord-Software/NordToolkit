@@ -72,6 +72,8 @@ set(CUTEFISH_TOOLKIT_PUBLIC_HEADERS
     ui/bubble_shape.h
     ui/button.h
     ui/content_tile.h
+    ui/feature_card.h
+    ui/appearance_card.h
     ui/content_grid.h
     ui/control_renderer.h
     ui/check_box.h
@@ -149,6 +151,7 @@ set(CUTEFISH_TOOLKIT_PUBLIC_HEADERS
     ui/theme.h
     ui/softglass_palette.h
     ui/softglass_material.h
+    ui/softglass_artwork.h
     ui/frosted_surface.h
     ui/paper_surface.h
     ui/paper_surface.h
@@ -185,6 +188,8 @@ add_library(nord-toolkit SHARED
     ui/bubble_shape.cpp
     ui/button.cpp
     ui/content_tile.cpp
+    ui/feature_card.cpp
+    ui/appearance_card.cpp
     ui/content_grid.cpp
     ui/control_renderer.cpp
     ui/check_box.cpp
@@ -274,6 +279,7 @@ add_library(nord-toolkit SHARED
     ui/theme.cpp
     ui/softglass_palette.cpp
     ui/softglass_material.cpp
+    ui/softglass_artwork.cpp
     ui/frosted_surface.cpp
     ui/paper_surface.cpp
     ui/paper_surface.cpp
