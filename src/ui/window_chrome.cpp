@@ -64,7 +64,7 @@ void WindowChrome::layout()
     const bool available =
         theme.palette.has_value() &&
         !theme.reduceTransparency &&
-        owner->backgroundGlassAvailable();
+        owner->backgroundTransparencyAvailable();
 
     m_sidebar->setBackdropAvailable(available);
 
@@ -89,7 +89,7 @@ void WindowChrome::layout()
         }
     }
 
-    if (!available)
+    if (!available || !owner->backgroundGlassAvailable())
         return;
 
     const auto roles = softGlassColors(
@@ -151,7 +151,8 @@ void WindowChrome::paint(Painter& painter)
         localRect(),
         theme.windowRadius,
         FrostedRole::Navigation,
-        .48,
+        window() && window()->backgroundGlassAvailable()
+            ? .48 : .82,
         m_glassActive,
         theme);
 

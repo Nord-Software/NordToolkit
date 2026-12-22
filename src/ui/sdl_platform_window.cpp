@@ -292,6 +292,11 @@ public:
     }
     void setBlur(const RectF&, double) override {}
 
+    bool transparencyAvailable() const override
+    {
+        return true;
+    }
+
     void setTextInput(const TextInputState* state) override
     {
         if (!m_native)
