@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <vector>
 
 #include "ui/view.h"
@@ -62,6 +63,59 @@ public:
         : BoxLayout(Direction::Vertical)
     {
     }
+};
+
+// A centered column with a maximum content width.
+class ConstrainedColumn : public View
+{
+public:
+    explicit ConstrainedColumn(double maximumWidth = 960.)
+        : m_maximumWidth(std::max(1., maximumWidth))
+    {
+        m_content = addChild<Column>();
+    }
+
+    Column* content() const { return m_content; }
+
+    void setMaximumContentWidth(double width)
+    {
+        m_maximumWidth = std::max(1., width);
+        requestLayout();
+    }
+
+    SizeF sizeHint() const override
+    {
+        const double width = std::min(
+            m_content->sizeHint().width,
+            m_maximumWidth);
+
+        return {width, heightForWidth(width)};
+    }
+
+    double heightForWidth(double width) const override
+    {
+        return m_content->heightForWidth(
+            std::clamp(width, 0., m_maximumWidth));
+    }
+
+protected:
+    void layout() override
+    {
+        const double available = localRect().width;
+        const double width = std::clamp(
+            available, 0., m_maximumWidth);
+
+        m_content->setGeometry({
+            (available - width) / 2.,
+            0.,
+            width,
+            m_content->heightForWidth(width)
+        });
+    }
+
+private:
+    Column* m_content = nullptr;
+    double m_maximumWidth;
 };
 
 class Row : public BoxLayout

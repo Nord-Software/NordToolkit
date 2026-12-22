@@ -47,9 +47,9 @@ Theme Theme::dark()
     return theme;
 }
 
-const std::array<BuiltinThemeDefinition, 4>& builtinThemes()
+const std::array<BuiltinThemeDefinition, 5>& builtinThemes()
 {
-    static const std::array<BuiltinThemeDefinition, 4> themes{{
+    static const std::array<BuiltinThemeDefinition, 5> themes{{
         {BuiltinThemeId::Cutefish, "Cutefish", "cutefish",
             std::nullopt},
         {BuiltinThemeId::Boreal, "Boreal", "boreal",
@@ -57,7 +57,9 @@ const std::array<BuiltinThemeDefinition, 4>& builtinThemes()
         {BuiltinThemeId::Arctic, "Arctic", "arctic",
             SoftGlassPalette::Arctic},
         {BuiltinThemeId::Tundra, "Tundra", "tundra",
-            SoftGlassPalette::Tundra}
+            SoftGlassPalette::Tundra},
+        {BuiltinThemeId::Aurora, "Aurora", "aurora",
+            SoftGlassPalette::Aurora}
     }};
 
     return themes;

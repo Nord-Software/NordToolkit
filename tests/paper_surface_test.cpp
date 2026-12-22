@@ -99,7 +99,8 @@ TEST(PaperSurfaceTest, SupportsPalettesAndScaling)
     for (auto palette : {
         SoftGlassPalette::Boreal,
         SoftGlassPalette::Arctic,
-        SoftGlassPalette::Tundra
+        SoftGlassPalette::Tundra,
+        SoftGlassPalette::Aurora
     }) {
         for (bool dark : {false, true}) {
             auto theme = softGlassTheme(

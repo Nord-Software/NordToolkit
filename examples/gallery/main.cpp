@@ -1,3 +1,5 @@
+#include <initializer_list>
+#include "ui/softglass_artwork.h"
 #include "ui/breadcrumb_view.h"
 #include "ui/window_chrome.h"
 #include "ui/frosted_surface.h"
@@ -21,6 +23,8 @@
 #include "ui/application.h"
 #include "ui/button.h"
 #include "ui/content_tile.h"
+#include "ui/feature_card.h"
+#include "ui/appearance_card.h"
 #include "ui/content_grid.h"
 #include <cctype>
 #include "ui/menu.h"
@@ -354,10 +358,99 @@ private:
     bool m_focused;
 };
 
+class PaletteSwatch : public Column
+{
+public:
+    PaletteSwatch(
+        SoftGlassPalette palette,
+        std::string name,
+        Color SoftGlassColors::*role)
+    {
+        setSpacing(5.);
+
+        auto* sample = addChild<Sample>(palette, role);
+        sample->setLayoutHints({.fillWidth = true});
+
+        auto* title = addChild<Label>(std::move(name));
+        title->setWeight(600);
+
+        m_value = addChild<Label>();
+        m_value->setFontSize(11.);
+
+        m_palette = palette;
+        m_role = role;
+        updateValue();
+    }
+
+    void updateValue()
+    {
+        const auto colors = softGlassColors(
+            m_palette, Theme::current().darkMode);
+
+        const auto color = colors.*m_role;
+
+        constexpr char digits[] = "0123456789ABCDEF";
+
+        std::string hex = "#";
+
+        for (auto channel : {color.r, color.g, color.b}) {
+            hex += digits[channel >> 4];
+            hex += digits[channel & 15];
+        }
+
+        m_value->setText(hex);
+        requestPaint();
+    }
+
+private:
+    class Sample : public View
+    {
+    public:
+        Sample(
+            SoftGlassPalette palette,
+            Color SoftGlassColors::*role)
+            : m_palette(palette), m_role(role)
+        {
+        }
+
+        SizeF sizeHint() const override
+        {
+            return {100., 44.};
+        }
+
+        double heightForWidth(double) const override
+        {
+            return 44.;
+        }
+
+    protected:
+        void paint(Painter& painter) override
+        {
+            const auto colors = softGlassColors(
+                m_palette, Theme::current().darkMode);
+
+            painter.fillRoundedRect(
+                localRect(), 8., colors.*m_role);
+
+            painter.strokeRoundedRect(
+                localRect(), 8.,
+                colors.border.withAlpha(.65));
+        }
+
+    private:
+        SoftGlassPalette m_palette;
+        Color SoftGlassColors::*m_role;
+    };
+
+    SoftGlassPalette m_palette;
+    Color SoftGlassColors::*m_role = nullptr;
+    Label* m_value = nullptr;
+};
+
 class Gallery
 {
 public:
-    explicit Gallery(Window& window);
+    explicit Gallery(Window& window, bool captureMode = false);
 
     std::unique_ptr<View> takeRoot() { return std::move(m_root); }
     // The header and the whole page, unscrolled.
@@ -378,7 +471,7 @@ private:
 
 } // namespace
 
-Gallery::Gallery(Window& window)
+Gallery::Gallery(Window& window, bool captureMode)
     : m_window(window)
     , m_motion(&window)
 {
@@ -408,35 +501,70 @@ Gallery::Gallery(Window& window)
     collapse->setMovesWindow(false);
     collapse->setToolTip("Hide sidebar");
 
-    m_header->addDestination("Controls", "folder");
+    m_header->addDestination("Overview", "info");
 
-    auto* toolkit =
-        m_header->addGroup("Toolkit");
+    auto* foundations = m_header->addGroup("Foundations");
+    foundations->addDestination("SoftGlass", "folder");
+    foundations->addDestination("Iconography", "folder");
+    foundations->addDestination("Motion", "folder");
+    foundations->addDestination("Appearance", "folder");
 
-    toolkit->addDestination(
-        "About", "info");
+    auto* components = m_header->addGroup("Components");
+    components->addDestination("Controls", "folder");
+    components->addDestination("Inputs", "folder");
+    components->addDestination("Navigation", "folder");
+    components->addDestination("Surfaces", "folder");
+    components->addDestination("Data Presentation", "folder");
+    components->addDestination("Feedback", "folder");
 
-    auto* examples =
-        toolkit->addGroup("Examples");
+    auto* experiences = m_header->addGroup("Experiences", false);
+    experiences->addDestination("Dashboard", "folder");
+    experiences->addDestination("Writing Canvas", "folder");
 
-    examples->addDestination(
-        "Navigation", "folder");
+    auto* software = m_header->addGroup("Nord Software", false);
+    software->addDestination("Product Portfolio", "folder");
+    software->addDestination("Roadmap", "folder");
 
-    examples->addDestination(
-        "Floating tools", "folder");
+    std::vector<ScrollView*> scrollPages;
+    std::vector<Column*> contentPages;
 
-    ScrollView* scroll =
-        root->contentPane()->addChild<ScrollView>();
+    const auto makePage = [&]() -> Column* {
+        auto* scroll =
+            root->contentPane()->addChild<ScrollView>();
 
-    scroll->setLayoutHints({
-        .fillWidth = true,
-        .fillHeight = true
-    });
+        scroll->setLayoutHints({
+            .fillWidth = true,
+            .fillHeight = true
+        });
 
-    Column* page = scroll->setContent<Column>();
-    m_page = page;
-    page->setMargins(Margins::all(24));
-    page->setSpacing(14);
+        auto* content = scroll->setContent<Column>();
+        content->setMargins(Margins::all(24));
+        content->setSpacing(14);
+
+        scrollPages.push_back(scroll);
+        contentPages.push_back(content);
+
+        return content;
+    };
+
+    auto* dashboardPage = makePage();
+    m_page = dashboardPage;
+
+    const auto categoryPage = [&]() -> Column* {
+        return captureMode ? dashboardPage : makePage();
+    };
+
+    auto* materialPage = categoryPage();
+    auto* controlsPage = categoryPage();
+    auto* navigationPage = categoryPage();
+    auto* surfacesPage = categoryPage();
+    auto* dataPage = categoryPage();
+    auto* inputsPage = categoryPage();
+    auto* feedbackPage = categoryPage();
+    auto* motionPage = categoryPage();
+    auto* iconsPage = categoryPage();
+
+    Column* page = dashboardPage;
 
     heading(page, "Nord Dashboard");
 
@@ -700,6 +828,8 @@ Gallery::Gallery(Window& window)
 
 
 
+    page = materialPage;
+
     if (Theme::current().palette) {
         heading(page, "SoftGlass Material Laboratory");
 
@@ -731,6 +861,8 @@ Gallery::Gallery(Window& window)
         sample("Disabled", SoftGlassMaterial::Disabled);
         sample("Focus", SoftGlassMaterial::Resin, true);
     }
+
+    page = controlsPage;
 
     heading(page, "Buttons");
     Row* buttons = row(page);
@@ -814,6 +946,8 @@ Gallery::Gallery(Window& window)
     busy->addChild<BusyIndicator>();
     busy->addChild<Label>("Working");
 
+
+    page = navigationPage;
 
     heading(page, "BreadcrumbView");
 
@@ -928,6 +1062,8 @@ Gallery::Gallery(Window& window)
             };
     }
 
+    page = inputsPage;
+
     heading(page, "Choices");
     Row* choices = row(page);
     choices->addChild<SegmentedControl>(std::vector<std::string>{"Day", "Week", "Month"});
@@ -943,6 +1079,36 @@ Gallery::Gallery(Window& window)
 
     disabledSegments->setCurrentIndex(1);
     disabledSegments->setEnabled(false);
+
+    page = surfacesPage;
+
+    heading(page, "Feature Cards");
+
+    auto* featureExamples = page->addChild<ContentGrid>(
+        2, 180.);
+
+    featureExamples->setLayoutHints({.fillWidth = true});
+
+    featureExamples->addChild<FeatureCard>(
+        "folder",
+        "Standard card",
+        "A reusable navigation destination.");
+
+    auto* selectedCard =
+        featureExamples->addChild<FeatureCard>(
+            "check",
+            "Selected card",
+            "An engaged feature or destination.");
+
+    selectedCard->setSelected(true);
+
+    auto* disabledCard =
+        featureExamples->addChild<FeatureCard>(
+            "info",
+            "Unavailable",
+            "A disabled feature card.");
+
+    disabledCard->setEnabled(false);
 
     heading(page, "Dewdrop surfaces");
 
@@ -961,7 +1127,7 @@ Gallery::Gallery(Window& window)
 
     drops->addChild<ComboBox>(
         std::vector<std::string>{
-            "Boreal", "Arctic", "Tundra"
+            "Boreal", "Arctic", "Tundra", "Aurora"
         });
 
     auto* disabledDrop =
@@ -971,6 +1137,8 @@ Gallery::Gallery(Window& window)
             });
 
     disabledDrop->setEnabled(false);
+
+    page = dataPage;
 
     heading(page, "Data Grid");
 
@@ -1409,6 +1577,8 @@ Gallery::Gallery(Window& window)
         };
     }
 
+    page = inputsPage;
+
     heading(page, "Text");
     TextField* field = page->addChild<TextField>();
     field->setPlaceholder("Search");
@@ -1417,6 +1587,8 @@ Gallery::Gallery(Window& window)
     area->setPlaceholder("Notes");
     area->setPadding(Margins::all(12));
     area->setLayoutHints({.fillWidth = true});
+
+    page = feedbackPage;
 
     heading(page, "File Choosers");
 
@@ -1575,6 +1747,8 @@ Gallery::Gallery(Window& window)
         contextMenu->popupFor(menuButton);
     };
 
+    page = motionPage;
+
     heading(page, "Layers");
     Row* layers = row(page);
     Button* animate = layers->addChild<Button>("Animate");
@@ -1593,6 +1767,8 @@ Gallery::Gallery(Window& window)
     };
     animate->onClicked = [this] { m_motion.start(); };
 
+    page = iconsPage;
+
     heading(page, "Icons");
     Row* glyphs = row(page);
     for (const char* name : {"check", "chevron-down", "chevron-right", "close", "search", "refresh",
@@ -1603,24 +1779,337 @@ Gallery::Gallery(Window& window)
                              "folder", "folder-documents", "user-trash"})
         themeIcons->addChild<ThemeIcon>(name, 32);
 
-    auto* about = root->contentPane()->addChild<Column>();
+    auto* overviewScroll =
+        root->contentPane()->addChild<ScrollView>();
 
-    about->setLayoutHints({
+    overviewScroll->setLayoutHints({
         .fillWidth = true,
         .fillHeight = true
     });
 
+    overviewScroll->setRevealFocusedChild(true);
+
+    auto* overviewLayout =
+        overviewScroll->setContent<ConstrainedColumn>(960.);
+
+    auto* about = overviewLayout->content();
+
     about->setMargins(Margins::all(24));
-    about->setSpacing(14);
+    about->setSpacing(20);
 
-    heading(about, "Nord Toolkit");
+    // Overview: the Gallery's visual identity and launch page.
 
-    auto* description = about->addChild<Label>(
-        "A native application toolkit built around "
-        "the Nord SoftGlass design language.");
+    auto* hero = about->addChild<FrostedSurface>(
+        FrostedRole::Navigation);
 
-    description->setWrap(true);
-    description->setLayoutHints({.fillWidth = true});
+    hero->setLayoutHints({.fillWidth = true});
+    hero->setMargins(Margins::all(24));
+    hero->setSpacing(12);
+    hero->setCornerRadius(20.);
+    hero->setDensity(.82);
+
+    const ColorRecipe heroForeground{
+        [](const ColorProvider& provider) {
+            const auto& theme = provider.theme();
+
+            if (!theme.palette)
+                return theme.text;
+
+            return softGlassColors(
+                *theme.palette, theme.darkMode).navText;
+        }
+    };
+
+    auto* brand = hero->addChild<Label>("NORD SOFTWARE");
+    brand->setColor(heroForeground);
+    brand->setFontSize(11);
+    brand->setLetterSpacing(2.);
+    brand->setWeight(600);
+
+    auto* title = hero->addChild<Label>("Nord Toolkit");
+    title->setColor(heroForeground);
+    title->setFontSize(36);
+    title->setWeight(600);
+    title->setWrap(true);
+
+    auto* statement = hero->addChild<Label>(
+        "Thoughtfully designed. Naturally intuitive.");
+    statement->setColor(heroForeground);
+
+    statement->setFontSize(20);
+    statement->setWeight(600);
+    statement->setWrap(true);
+
+    auto* introduction = hero->addChild<Label>(
+        "A native foundation for purposeful computing. "
+        "Discover the materials, components and experiences "
+        "that define Nord Software.");
+    introduction->setColor(heroForeground);
+
+    introduction->setWrap(true);
+    introduction->setLayoutHints({.fillWidth = true});
+
+    auto* artwork = hero->addChild<SoftGlassArtwork>();
+    artwork->setLayoutHints({.fillWidth = true});
+
+    heading(about, "Explore the Toolkit");
+
+    auto* launchGrid = about->addChild<ContentGrid>(2, 260.);
+    launchGrid->setLayoutHints({.fillWidth = true});
+
+    const auto addLaunchCard = [&](
+        const char* name,
+        const char* description,
+        const char* icon,
+        int destination)
+    {
+        auto* card = launchGrid->addChild<FeatureCard>(
+            icon, name, description);
+
+        card->onActivated = [this, destination] {
+            m_header->setCurrentIndex(destination);
+        };
+    };
+
+    addLaunchCard(
+        "Foundations",
+        "Discover our materials and visual language.",
+        "info", 1);
+
+    addLaunchCard(
+        "Components",
+        "Explore native interface building blocks.",
+        "folder", 5);
+
+    addLaunchCard(
+        "Experiences",
+        "See our design language in practical use.",
+        "search", 11);
+
+    addLaunchCard(
+        "Nord Software",
+        "Discover our products and future direction.",
+        "info", 13);
+
+    auto* appearancePage = makePage();
+
+    auto* appearanceTitle =
+        appearancePage->addChild<Label>("Appearance");
+
+    appearanceTitle->setFontSize(30.);
+    appearanceTitle->setWeight(600);
+
+    auto* appearanceIntro =
+        appearancePage->addChild<Label>(
+            "One design language. Four expressions. "
+            "Explore the pigments and optical materials "
+            "that define SoftGlass.");
+
+    appearanceIntro->setWrap(true);
+    appearanceIntro->setLayoutHints({.fillWidth = true});
+
+    auto* appearanceModeRow = row(appearancePage);
+
+    auto* modeLabel =
+        appearanceModeRow->addChild<Label>("Appearance mode");
+
+    modeLabel->setWeight(600);
+
+    appearanceModeRow->addStretch();
+
+    auto* appearanceMode =
+        appearanceModeRow->addChild<SegmentedControl>(
+            std::vector<std::string>{"Light", "Dark"});
+
+    appearanceMode->setLayoutHints({
+        .preferredWidth = 180.
+    });
+
+    appearanceMode->setCurrentIndex(
+        Theme::current().darkMode ? 1 : 0);
+
+    std::vector<PaletteSwatch*> appearanceSwatches;
+
+    heading(appearancePage, "Choose your appearance");
+
+    auto* palettes = appearancePage->addChild<ContentGrid>(4, 210.);
+    palettes->setLayoutHints({.fillWidth = true});
+
+    const auto addPalette = [&](
+        const char* name,
+        const char* description,
+        SoftGlassPalette palette)
+    {
+        auto* card = palettes->addChild<AppearanceCard>(
+            palette, name, description);
+
+        card->onActivated = [palette] {
+            Theme::setApplicationPaletteOverride(palette);
+        };
+    };
+
+    addPalette(
+        "Boreal",
+        "Organic tones inspired by northern forests.",
+        SoftGlassPalette::Boreal);
+
+    addPalette(
+        "Arctic",
+        "Cool pigments and glacial clarity.",
+        SoftGlassPalette::Arctic);
+
+    addPalette(
+        "Tundra",
+        "Earthy pigments and natural warmth.",
+        SoftGlassPalette::Tundra);
+
+    addPalette(
+        "Aurora",
+        "Luminous pigments inspired by the northern lights.",
+        SoftGlassPalette::Aurora);
+
+    heading(appearancePage, "The SoftGlass palettes");
+
+    const auto addThemeDetails = [&](
+        const char* name,
+        const char* description,
+        SoftGlassPalette palette)
+    {
+        auto* panel =
+            appearancePage->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+        panel->setLayoutHints({.fillWidth = true});
+        panel->setMargins(Margins::all(20));
+        panel->setSpacing(12);
+        panel->setCornerRadius(16.);
+        panel->setPaletteOverride(palette);
+
+        auto* title = panel->addChild<Label>(name);
+        title->setFontSize(22.);
+        title->setWeight(600);
+
+        auto* text = panel->addChild<Label>(description);
+        text->setWrap(true);
+        text->setLayoutHints({.fillWidth = true});
+
+        const ColorRecipe foreground{
+            [palette](const ColorProvider& provider) {
+                return softGlassColors(
+                    palette, provider.darkMode()).ink;
+            }
+        };
+
+        title->setColor(foreground);
+        text->setColor(foreground);
+
+        const auto addSwatchGroup = [&](
+            const char* groupName,
+            std::initializer_list<
+                std::pair<const char*, Color SoftGlassColors::*>
+            > roles)
+        {
+            auto* groupTitle =
+                panel->addChild<Label>(groupName);
+
+            groupTitle->setWeight(600);
+            groupTitle->setColor(foreground);
+
+            auto* grid =
+                panel->addChild<ContentGrid>(6, 100.);
+
+            grid->setLayoutHints({.fillWidth = true});
+
+            for (const auto& [name, role] : roles) {
+                auto* swatch = grid->addChild<PaletteSwatch>(
+                    palette, name, role);
+
+                appearanceSwatches.push_back(swatch);
+            }
+        };
+
+        addSwatchGroup("Surfaces", {
+            {"Paper", &SoftGlassColors::paper},
+            {"Matte", &SoftGlassColors::matte},
+            {"Rail", &SoftGlassColors::rail},
+            {"Surface", &SoftGlassColors::surface},
+            {"Well", &SoftGlassColors::well},
+            {"Border", &SoftGlassColors::border}
+        });
+
+        addSwatchGroup("Typography and interaction", {
+            {"Ink", &SoftGlassColors::ink},
+            {"Secondary", &SoftGlassColors::secondary},
+            {"Accent", &SoftGlassColors::accent},
+            {"Selected text", &SoftGlassColors::selectedText},
+            {"Focus", &SoftGlassColors::focus},
+            {"Success", &SoftGlassColors::success}
+        });
+
+        addSwatchGroup("Navigation", {
+            {"Navigation", &SoftGlassColors::navigation},
+            {"Text", &SoftGlassColors::navText},
+            {"Muted text", &SoftGlassColors::navMuted},
+            {"Selection", &SoftGlassColors::navSelection}
+        });
+
+        addSwatchGroup("Optical materials", {
+            {"Emission", &SoftGlassColors::emission},
+            {"Pigment", &SoftGlassColors::pigment},
+            {"Atmosphere", &SoftGlassColors::atmosphere},
+            {"Engraved", &SoftGlassColors::engraved},
+            {"Rim", &SoftGlassColors::rim},
+            {"Shadow", &SoftGlassColors::shadow}
+        });
+    };
+
+    addThemeDetails(
+        "Boreal",
+        "Inspired by northern forests. Organic greens, "
+        "muted stone and luminous botanical pigments "
+        "create a calm, natural computing environment.",
+        SoftGlassPalette::Boreal);
+
+    addThemeDetails(
+        "Arctic",
+        "Inspired by glacial landscapes. Cool blue pigments, "
+        "pale mineral surfaces and atmospheric illumination "
+        "emphasize clarity and precision.",
+        SoftGlassPalette::Arctic);
+
+    addThemeDetails(
+        "Tundra",
+        "Inspired by open northern landscapes. Earthy pigments, "
+        "warm stone and subdued illumination create a grounded, "
+        "comfortable computing environment.",
+        SoftGlassPalette::Tundra);
+
+    addThemeDetails(
+        "Aurora",
+        "Inspired by the northern lights. Midnight blue resin, "
+        "electric emerald illumination and atmospheric cyan "
+        "evoke the luminous energy of the northern sky.",
+        SoftGlassPalette::Aurora);
+
+    appearanceMode->onCurrentChanged =
+        [appearanceSwatches](int index) {
+            const bool dark = index == 1;
+
+            auto theme = Theme::baseTheme();
+            const auto id = builtinThemeId(theme);
+
+            Theme::setCurrent(
+                applyBuiltinTheme(theme, id, dark));
+
+            for (auto* swatch : appearanceSwatches)
+                swatch->updateValue();
+        };
+
+    auto* footer = about->addChild<Label>(
+        "Nord Software  /  Native C++20  /  Skia  /  SoftGlass");
+
+    footer->setFontSize(11);
+    footer->setWrap(true);
 
     auto* navigation =
         root->contentPane()->addChild<Column>();
@@ -1722,9 +2211,23 @@ Gallery::Gallery(Window& window)
                 : FloatingAnchor::TopCenter);
     };
 
+    auto* portfolio = makePage();
+    heading(portfolio, "Nord Software");
+    auto* portfolioDescription = portfolio->addChild<Label>(
+        "Explore the Nord Software ecosystem. "
+        "Product showcases will be developed here.");
+    portfolioDescription->setWrap(true);
+
+    auto* roadmap = makePage();
+    heading(roadmap, "Development Roadmap");
+    auto* roadmapDescription = roadmap->addChild<Label>(
+        "Explore implemented capabilities, experimental "
+        "features and planned development.");
+    roadmapDescription->setWrap(true);
+
     collapse->onClicked = [
         split = root.get(),
-        collapse, page, about, navigation, canvas
+        collapse, contentPages, about, navigation, canvas
     ] {
         const bool collapsed = !split->isCollapsed();
 
@@ -1745,7 +2248,8 @@ Gallery::Gallery(Window& window)
             24., collapsed ? 50. : 24., 24., 24.
         };
 
-        page->setMargins(padding);
+        for (auto* content : contentPages)
+            content->setMargins(padding);
         about->setMargins(padding);
         navigation->setMargins(padding);
 
@@ -1753,16 +2257,44 @@ Gallery::Gallery(Window& window)
             collapsed ? 50. : 12.);
     };
 
-    m_header->onCurrentChanged = [
-        scroll, about, navigation, canvas
+    const std::vector<View*> destinations = captureMode
+        ? std::vector<View*>{scrollPages.front()}
+        : std::vector<View*>{
+            overviewScroll,
+            scrollPages[1],  // SoftGlass
+            scrollPages[9],  // Iconography
+            scrollPages[8],  // Motion
+            scrollPages[10], // Appearance
+            scrollPages[2],  // Controls
+            scrollPages[6],  // Inputs
+            scrollPages[3],  // Navigation
+            scrollPages[4],  // Surfaces
+            scrollPages[5],  // Data Presentation
+            scrollPages[7],  // Feedback
+            scrollPages[0],  // Dashboard
+            canvas,
+            scrollPages[11], // Product Portfolio
+            scrollPages[12]  // Roadmap
+        };
+
+    const auto selectPage = [
+        destinations, scrollPages, overviewScroll, navigation, canvas
     ](int index) {
-        scroll->setVisible(index == 0);
-        about->setVisible(index == 1);
-        navigation->setVisible(index == 2);
-        canvas->setVisible(index == 3);
+        for (auto* scroll : scrollPages)
+            scroll->setVisible(false);
+
+        overviewScroll->setVisible(false);
+        navigation->setVisible(false);
+        canvas->setVisible(false);
+
+        if (index >= 0 &&
+            static_cast<std::size_t>(index) < destinations.size())
+            destinations[index]->setVisible(true);
     };
 
+    m_header->onCurrentChanged = selectPage;
     m_header->setCurrentIndex(0);
+    selectPage(0);
 
     m_root = std::move(root);
 }
@@ -1797,7 +2329,7 @@ static int capture(const std::string& directory)
         Theme::setCurrent(theme);
         for (const double scale : {1.0, 1.25, 1.5, 2.0}) {
             Window window;
-            Gallery gallery(window);
+            Gallery gallery(window, true);
             window.setScale(scale);
             window.setContentView(gallery.takeRoot());
             window.overlay()->addChild<WindowPerimeter>();

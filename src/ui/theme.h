@@ -19,14 +19,16 @@ namespace nord::ui {
 enum class SoftGlassPalette {
     Boreal,
     Arctic,
-    Tundra
+    Tundra,
+    Aurora
 };
 
 enum class BuiltinThemeId {
     Cutefish,
     Boreal,
     Arctic,
-    Tundra
+    Tundra,
+    Aurora
 };
 
 struct BuiltinThemeDefinition
@@ -119,7 +121,7 @@ private:
 };
 
 // Built-in theme registration and selection.
-const std::array<BuiltinThemeDefinition, 4>& builtinThemes();
+const std::array<BuiltinThemeDefinition, 5>& builtinThemes();
 
 std::optional<BuiltinThemeId>
 findBuiltinTheme(std::string_view name);
