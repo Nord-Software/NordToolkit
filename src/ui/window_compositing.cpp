@@ -634,7 +634,8 @@ void Window::paintContent(SkCanvas* canvas, const SkRegion* region)
             m_toolTip->paintTree(painter, region);
 
         // Remove framebuffer pixels outside the rounded window.
-        if (dynamic_cast<WindowChrome*>(m_contentView.get()) &&
+        if ((m_roundedWindowClipping ||
+             dynamic_cast<WindowChrome*>(m_contentView.get())) &&
             !m_states.maximized &&
             !m_states.fullScreen &&
             !m_states.tiled) {

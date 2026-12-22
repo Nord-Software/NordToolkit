@@ -165,6 +165,16 @@ struct BackdropFill
 class Window
 {
 public:
+
+    void setRoundedWindowClipping(bool enabled)
+    {
+        if (m_roundedWindowClipping == enabled)
+            return;
+
+        m_roundedWindowClipping = enabled;
+        damageAll();
+    }
+
     Window();
     // A toplevel on the session's trusted connection, for the desktop.
     explicit Window(TrustedConnection& connection);
@@ -574,6 +584,9 @@ private:
     void collectDamage(View* view, PointF origin);
     // Theme and scale changes: the window and every texture.
     void damageAll();
+
+    bool m_roundedWindowClipping = false;
+
     // The whole window repaints, and any view may paint differently.
     void damageWhole();
     // How often damage from the subtree reached the rect, untransformed in

@@ -31,7 +31,6 @@
 #include "ui/check_box.h"
 #include "ui/combo_box.h"
 #include "ui/dialog_window.h"
-#include "ui/file_chooser.h"
 #include "ui/icon.h"
 #include "ui/keys.h"
 #include "ui/label.h"
@@ -1109,7 +1108,6 @@ private:
     bool m_galleryReducedMotion = false;
     std::unique_ptr<ConfirmDialog> m_confirm;
     std::unique_ptr<DialogWindow> m_details;
-    std::unique_ptr<FileChooser> m_fileChooser;
     std::unique_ptr<View> m_root;
     Sidebar* m_header = nullptr;
     SplitView* m_split = nullptr;
@@ -1348,7 +1346,31 @@ Gallery::Gallery(Window& window, bool captureMode)
         contentPages.push_back(inputsPage);
         routes[Inputs] = inputsScroll;
     }
-    auto* feedbackPage = categoryPage(Feedback);
+    Column* feedbackPage = dashboardPage;
+
+    if (!captureMode) {
+        auto* feedbackScroll =
+            root->contentPane()->addChild<ScrollView>();
+
+        feedbackScroll->setLayoutHints({
+            .fillWidth = true,
+            .fillHeight = true
+        });
+
+        feedbackScroll->setRevealFocusedChild(true);
+
+        auto* feedbackLayout =
+            feedbackScroll->setContent<ConstrainedColumn>(960.);
+
+        feedbackPage = feedbackLayout->content();
+        feedbackPage->setMargins(Margins::all(24));
+        feedbackPage->setSpacing(20.);
+
+        scrollPages.push_back(feedbackScroll);
+        contentPages.push_back(feedbackPage);
+
+        routes[Feedback] = feedbackScroll;
+    }
     Column* motionPage = dashboardPage;
 
     if (!captureMode) {
@@ -3315,81 +3337,93 @@ Gallery::Gallery(Window& window, bool captureMode)
     area->setPadding(Margins::all(12));
     area->setLayoutHints({.fillWidth = true});
 
-    page = feedbackPage;
+    auto* feedbackRoot = feedbackPage;
 
-    heading(page, "File Choosers");
+    if (!captureMode) {
+        auto* hero = feedbackRoot->addChild<FrostedSurface>(
+            FrostedRole::Navigation);
 
-    auto* fileButtons = row(page);
-    auto* fileResult = page->addChild<Label>(
-        "No file selected");
+        hero->setLayoutHints({.fillWidth = true});
+        hero->setMargins(Margins::all(26));
+        hero->setSpacing(14.);
+        hero->setCornerRadius(20.);
+        hero->setDensity(.82);
 
-    const auto addFileChooser = [
-        this, fileButtons, fileResult
-    ](const char* name, FileChooser::Mode mode) {
-
-        auto* button =
-            fileButtons->addChild<Button>(name);
-
-        button->onClicked = [
-            this, fileResult, mode
-        ] {
-            if (m_fileChooser &&
-                m_fileChooser->isOpen())
-                return;
-
-            m_fileChooser =
-                std::make_unique<FileChooser>(&m_window);
-
-            m_fileChooser->setMode(mode);
-
-            if (mode != FileChooser::Mode::OpenFolder) {
-                m_fileChooser->setFilters({
-                    FileChooser::Filter::fromNameFilter(
-                        "Text files (*.txt *.md)"),
-                    FileChooser::Filter::fromNameFilter(
-                        "All files (*)")
-                });
+        const ColorRecipe foreground{
+            [](const ColorProvider& provider) {
+                const auto& theme = Theme::current();
+                return theme.palette
+                    ? softGlassColors(
+                        *theme.palette,
+                        provider.darkMode()).navText
+                    : theme.text;
             }
-
-            if (mode == FileChooser::Mode::SaveFile)
-                m_fileChooser->setCurrentFile(
-                    "Untitled.txt");
-
-            m_fileChooser->onAccepted = [
-                fileResult
-            ](const std::vector<std::string>& paths,
-              const std::string&) {
-
-                fileResult->setText(
-                    std::to_string(paths.size()) +
-                    " selected");
-
-                for (const auto& path : paths)
-                    std::fprintf(stderr,
-                        "Selected: %s\\n", path.c_str());
-            };
-
-            m_fileChooser->onRejected = [
-                fileResult
-            ] {
-                fileResult->setText(
-                    "File selection canceled or unavailable");
-            };
-
-            m_fileChooser->open();
         };
+
+        const auto editorial = [&](
+            const char* text, double size, int weight) {
+
+            auto* label = hero->addChild<Label>(text);
+            label->setFontSize(size);
+            label->setWeight(weight);
+            label->setWrap(true);
+            label->setLayoutHints({.fillWidth = true});
+            label->setColor(foreground);
+            return label;
+        };
+
+        editorial("NORD TOOLKIT / COMPONENTS", 11, 600)
+            ->setLetterSpacing(2.);
+
+        editorial("Confidence in every action.", 36, 600);
+
+        editorial(
+            "Considered interruptions. Clear outcomes.",
+            20, 600);
+
+        editorial(
+            "Communicate important decisions, contextual "
+            "actions and system responses without disrupting "
+            "the natural flow of a task.",
+            14, 400);
+    }
+
+    const auto feedbackPanel = [feedbackRoot, captureMode](
+        const char* title,
+        const char* description) -> Column* {
+
+        if (captureMode) {
+            heading(feedbackRoot, title);
+            return feedbackRoot;
+        }
+
+        auto* panel = feedbackRoot->addChild<FrostedSurface>(
+            FrostedRole::Structural);
+
+        panel->setLayoutHints({.fillWidth = true});
+        panel->setMargins(Margins::all(22));
+        panel->setSpacing(16.);
+        panel->setCornerRadius(16.);
+
+        auto* name = panel->addChild<Label>(title);
+        name->setFontSize(24);
+        name->setWeight(600);
+        name->setWrap(true);
+
+        auto* copy = panel->addChild<Label>(description);
+        copy->setWrap(true);
+        copy->setLayoutHints({.fillWidth = true});
+
+        return panel;
     };
 
-    addFileChooser(
-        "Open file", FileChooser::Mode::OpenFile);
-    addFileChooser(
-        "Open multiple", FileChooser::Mode::OpenFiles);
-    addFileChooser(
-        "Open folder", FileChooser::Mode::OpenFolder);
-    addFileChooser(
-        "Save file", FileChooser::Mode::SaveFile);
+    page = feedbackRoot;
 
-    heading(page, "Dialogs");
+
+    page = feedbackPanel(
+        "Dialogs",
+        "Present important information and request explicit "
+        "decisions when an action warrants additional attention.");
     Row* dialogs = row(page);
     Button* confirmButton = dialogs->addChild<Button>("Confirm dialog");
     confirmButton->onClicked = [this] {
@@ -3411,7 +3445,12 @@ Gallery::Gallery(Window& window, bool captureMode)
 
 
     // Contextual menu demonstration.
-    heading(page, "Contextual menus");
+
+    page = feedbackPanel(
+        "Contextual menus",
+        "Keep relevant actions close to the task through "
+        "hierarchical menus, recognizable glyphs, keyboard "
+        "shortcuts and distinguishable selection states.");
 
     auto* menuRow = row(page);
 
