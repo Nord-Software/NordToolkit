@@ -447,6 +447,202 @@ private:
     Label* m_value = nullptr;
 };
 
+class PrincipleArtwork : public View
+{
+public:
+    explicit PrincipleArtwork(int principle)
+        : m_principle(principle)
+    {
+    }
+
+    SizeF sizeHint() const override
+    {
+        return {220., 160.};
+    }
+
+    double heightForWidth(double width) const override
+    {
+        return width * .73;
+    }
+
+protected:
+    void paint(Painter& painter) override
+    {
+        const auto bounds = localRect();
+
+        const auto& theme = Theme::current();
+        const auto c = softGlassColors(
+            theme.palette.value_or(SoftGlassPalette::Boreal),
+            theme.darkMode);
+
+        const double s = std::min(
+            bounds.width / 220.,
+            bounds.height / 160.);
+
+        if (s <= 0.)
+            return;
+
+        const double ox = (bounds.width - 220. * s) / 2.;
+        const double oy = (bounds.height - 160. * s) / 2.;
+
+        const auto rect = [&](double x, double y,
+                              double w, double h) -> RectF {
+            return {ox + x*s, oy + y*s, w*s, h*s};
+        };
+
+        const auto point = [&](double x, double y) -> PointF {
+            return {ox + x*s, oy + y*s};
+        };
+
+        const auto glass = [&](double x, double y,
+                               double w, double h,
+                               double radius, Color pigment) {
+            painter.drawShadow(
+                rect(x, y+5, w, h),
+                radius*s, 8*s, c.shadow.withAlpha(.35));
+
+            painter.fillRoundedRect(
+                rect(x, y, w, h), radius*s,
+                pigment.withAlpha(.82));
+
+            painter.strokeRoundedRect(
+                rect(x, y, w, h), radius*s,
+                c.rim.withAlpha(.65), 1.2*s);
+
+            painter.drawLine(
+                point(x+radius, y+3),
+                point(x+w-radius, y+3),
+                c.rim.withAlpha(.45), 1.5*s);
+        };
+
+        painter.save();
+        painter.clip(bounds);
+
+        switch (m_principle) {
+        case 1:
+            // A focused application workspace.
+            glass(18, 20, 184, 120, 14, c.pigment);
+            glass(25, 27, 42, 106, 8, c.navigation);
+            glass(74, 27, 121, 106, 8, c.paper);
+
+            for (int i = 0; i < 4; ++i)
+                painter.fillRoundedRect(
+                    rect(32, 38+i*20, 28, 12),
+                    4*s, i == 0 ? c.emission : c.navSelection);
+
+            for (int i = 0; i < 5; ++i)
+                painter.fillRoundedRect(
+                    rect(86, 43+i*15, i == 4 ? 60 : 94, 4),
+                    2*s, c.ink.withAlpha(.55));
+            break;
+
+        case 2:
+            // Layered optical material samples.
+            for (int i = 0; i < 3; ++i) {
+                const double y = 25. + i*34.;
+                Path face;
+                face.moveTo(point(20, y+25));
+                face.lineTo(point(110, y));
+                face.lineTo(point(200, y+25));
+                face.lineTo(point(110, y+52));
+                face.close();
+
+                painter.fillPath(
+                    face.translated(0., 8*s),
+                    c.shadow.withAlpha(.65));
+
+                const Color pigment = i == 0 ? c.atmosphere
+                    : i == 1 ? c.pigment : c.emission;
+
+                painter.fillPath(
+                    face, LinearGradient{
+                        point(20, y), point(200, y+52),
+                        {
+                            {0., c.rim.withAlpha(.85)},
+                            {.4, pigment.withAlpha(.9)},
+                            {1., c.navigation.withAlpha(.8)}
+                        }
+                    });
+
+                painter.strokePath(
+                    face, c.rim.withAlpha(.65), 1.5*s);
+            }
+            break;
+
+        case 3:
+            // Illumination communicates an active state.
+            for (int i = 0; i < 5; ++i) {
+                const double r = 54. - i*7.;
+                painter.fillEllipse(
+                    rect(150-r, 80-r, 2*r, 2*r),
+                    c.emission.withAlpha(.07));
+            }
+
+            glass(24, 48, 172, 64, 32, c.navigation);
+
+            painter.fillEllipse(
+                rect(133, 55, 50, 50),
+                c.emission);
+
+            painter.fillEllipse(
+                rect(143, 62, 19, 10),
+                c.rim.withAlpha(.65));
+
+            painter.strokeRoundedRect(
+                rect(24, 48, 172, 64),
+                32*s, c.emission.withAlpha(.65), 2*s);
+            break;
+
+        case 4:
+            // Clear targets, contrast and visible focus.
+            glass(22, 18, 176, 124, 14, c.paper);
+
+            painter.fillRoundedRect(
+                rect(39, 35, 110, 9), 4*s, c.ink);
+
+            for (int i = 0; i < 3; ++i)
+                painter.fillRoundedRect(
+                    rect(39, 54+i*13, 140-i*15, 5),
+                    2*s, c.secondary);
+
+            glass(39, 102, 68, 25, 8, c.accent);
+
+            painter.strokeRoundedRect(
+                rect(35, 98, 76, 33),
+                10*s, c.focus, 2*s);
+
+            painter.fillRoundedRect(
+                rect(52, 112, 42, 5),
+                2*s, c.selectedText);
+            break;
+
+        case 5:
+            // A generously cushioned lounge chair.
+            glass(61, 116, 14, 31, 5, c.navigation);
+            glass(146, 116, 14, 31, 5, c.navigation);
+
+            glass(48, 13, 124, 94, 30, c.pigment);
+            glass(58, 23, 104, 76, 26, c.atmosphere);
+
+            glass(39, 88, 142, 40, 18, c.pigment);
+            glass(49, 85, 122, 27, 13, c.surface);
+
+            glass(24, 65, 36, 59, 17, c.accent);
+            glass(160, 65, 36, 59, 17, c.accent);
+
+            painter.drawLine(
+                point(79, 49), point(141, 49),
+                c.rim.withAlpha(.4), 1.5*s);
+            break;
+        }
+
+        painter.restore();
+    }
+
+private:
+    int m_principle;
+};
+
 class Gallery
 {
 public:
@@ -501,7 +697,28 @@ Gallery::Gallery(Window& window, bool captureMode)
     collapse->setMovesWindow(false);
     collapse->setToolTip("Hide sidebar");
 
+    enum Destination {
+        Overview,
+        DesignPhilosophy,
+        SoftGlass,
+        Iconography,
+        Motion,
+        Appearance,
+        Controls,
+        Inputs,
+        Navigation,
+        Surfaces,
+        DataPresentation,
+        Feedback,
+        Dashboard,
+        WritingCanvas,
+        ProductPortfolio,
+        Roadmap,
+        DestinationCount
+    };
+
     m_header->addDestination("Overview", "info");
+    m_header->addDestination("Design Philosophy", "info");
 
     auto* foundations = m_header->addGroup("Foundations");
     foundations->addDestination("SoftGlass", "folder");
@@ -528,7 +745,7 @@ Gallery::Gallery(Window& window, bool captureMode)
     std::vector<ScrollView*> scrollPages;
     std::vector<Column*> contentPages;
 
-    const auto makePage = [&]() -> Column* {
+    const auto makePage = [&](View** destination = nullptr) -> Column* {
         auto* scroll =
             root->contentPane()->addChild<ScrollView>();
 
@@ -541,28 +758,33 @@ Gallery::Gallery(Window& window, bool captureMode)
         content->setMargins(Margins::all(24));
         content->setSpacing(14);
 
+        if (destination)
+            *destination = scroll;
+
         scrollPages.push_back(scroll);
         contentPages.push_back(content);
 
         return content;
     };
 
-    auto* dashboardPage = makePage();
+    std::vector<View*> routes(DestinationCount, nullptr);
+
+    auto* dashboardPage = makePage(&routes[Dashboard]);
     m_page = dashboardPage;
 
-    const auto categoryPage = [&]() -> Column* {
-        return captureMode ? dashboardPage : makePage();
+    const auto categoryPage = [&](Destination destination) -> Column* {
+        return captureMode ? dashboardPage : makePage(&routes[destination]);
     };
 
-    auto* materialPage = categoryPage();
-    auto* controlsPage = categoryPage();
-    auto* navigationPage = categoryPage();
-    auto* surfacesPage = categoryPage();
-    auto* dataPage = categoryPage();
-    auto* inputsPage = categoryPage();
-    auto* feedbackPage = categoryPage();
-    auto* motionPage = categoryPage();
-    auto* iconsPage = categoryPage();
+    auto* materialPage = categoryPage(SoftGlass);
+    auto* controlsPage = categoryPage(Controls);
+    auto* navigationPage = categoryPage(Navigation);
+    auto* surfacesPage = categoryPage(Surfaces);
+    auto* dataPage = categoryPage(DataPresentation);
+    auto* inputsPage = categoryPage(Inputs);
+    auto* feedbackPage = categoryPage(Feedback);
+    auto* motionPage = categoryPage(Motion);
+    auto* iconsPage = categoryPage(Iconography);
 
     Column* page = dashboardPage;
 
@@ -1874,24 +2096,216 @@ Gallery::Gallery(Window& window, bool captureMode)
     addLaunchCard(
         "Foundations",
         "Discover our materials and visual language.",
-        "info", 1);
+        "info", SoftGlass);
 
     addLaunchCard(
         "Components",
         "Explore native interface building blocks.",
-        "folder", 5);
+        "folder", Controls);
 
     addLaunchCard(
         "Experiences",
         "See our design language in practical use.",
-        "search", 11);
+        "search", Dashboard);
 
     addLaunchCard(
         "Nord Software",
         "Discover our products and future direction.",
-        "info", 13);
+        "info", ProductPortfolio);
 
-    auto* appearancePage = makePage();
+    auto* philosophyScroll =
+        root->contentPane()->addChild<ScrollView>();
+
+    philosophyScroll->setLayoutHints({
+        .fillWidth = true,
+        .fillHeight = true
+    });
+
+    philosophyScroll->setRevealFocusedChild(true);
+
+    auto* philosophyLayout =
+        philosophyScroll->setContent<ConstrainedColumn>(960.);
+
+    auto* philosophy = philosophyLayout->content();
+
+    philosophy->setMargins(Margins::all(24));
+    philosophy->setSpacing(20);
+
+    scrollPages.push_back(philosophyScroll);
+    contentPages.push_back(philosophy);
+
+    routes[DesignPhilosophy] = philosophyScroll;
+
+    auto* philosophyHero =
+        philosophy->addChild<FrostedSurface>(
+            FrostedRole::Navigation);
+
+    philosophyHero->setLayoutHints({.fillWidth = true});
+    philosophyHero->setMargins(Margins::all(28));
+    philosophyHero->setSpacing(14);
+    philosophyHero->setCornerRadius(20.);
+    philosophyHero->setDensity(.82);
+
+    const auto addEditorialLabel = [](
+        Column* parent,
+        const char* content,
+        double size,
+        int weight)
+    {
+        auto* label = parent->addChild<Label>(content);
+        label->setFontSize(size);
+        label->setWeight(weight);
+        label->setWrap(true);
+        label->setLayoutHints({.fillWidth = true});
+        return label;
+    };
+
+    auto* philosophyBrand = addEditorialLabel(
+        philosophyHero, "THE NORD SOFTWARE PHILOSOPHY", 11., 600);
+
+    philosophyBrand->setLetterSpacing(2.);
+    philosophyBrand->setColor(heroForeground);
+
+    addEditorialLabel(
+        philosophyHero,
+        "Computing with purpose.",
+        36., 600)->setColor(heroForeground);
+
+    addEditorialLabel(
+        philosophyHero,
+        "Technology should complement human intention, "
+        "not compete with it.",
+        20., 600)->setColor(heroForeground);
+
+    addEditorialLabel(
+        philosophyHero,
+        "We believe computing should feel natural, "
+        "considered and dependable. SoftGlass expresses "
+        "that belief through tactile materials, meaningful "
+        "interaction and an emphasis on human comfort.",
+        14., 400)->setColor(heroForeground);
+
+    auto* philosophyArtwork =
+        philosophyHero->addChild<SoftGlassArtwork>();
+
+    philosophyArtwork->setLayoutHints({.fillWidth = true});
+
+    addEditorialLabel(
+        philosophy, "Our guiding principles", 26., 600);
+
+    const auto addPrinciple = [&](
+        int illustration,
+        const char* number,
+        const char* name,
+        const char* statement,
+        const char* description)
+    {
+        auto* panel =
+            philosophy->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+        panel->setLayoutHints({.fillWidth = true});
+        panel->setMargins(Margins::all(22));
+        panel->setSpacing(10);
+        panel->setCornerRadius(16.);
+
+        auto* composition = panel->addChild<Row>();
+        composition->setSpacing(24.);
+        composition->setLayoutHints({.fillWidth = true});
+
+        const auto addArtwork = [&] {
+            auto* artwork =
+                composition->addChild<PrincipleArtwork>(
+                    illustration);
+
+            artwork->setLayoutHints({
+                .preferredWidth = 220.
+            });
+        };
+
+        if (illustration % 2 == 0)
+            addArtwork();
+
+        auto* copy = composition->addChild<Column>();
+        copy->setSpacing(10.);
+        copy->setLayoutHints({.fillWidth = true});
+
+        auto* numberLabel =
+            addEditorialLabel(copy, number, 11., 600);
+
+        numberLabel->setLetterSpacing(2.);
+
+        addEditorialLabel(copy, name, 24., 600);
+        addEditorialLabel(copy, statement, 17., 600);
+        addEditorialLabel(copy, description, 14., 400);
+
+        if (illustration % 2 != 0)
+            addArtwork();
+    };
+
+    addPrinciple(
+        1,
+        "PRINCIPLE 01",
+        "Purposeful computing",
+        "The task comes first.",
+        "Every interface should serve a clear purpose. "
+        "Tools should support the work being done rather "
+        "than demand attention for their own sake.");
+
+    addPrinciple(
+        2,
+        "PRINCIPLE 02",
+        "Material authenticity",
+        "Digital objects should feel tangible.",
+        "Layered resin, engraved details, optical depth "
+        "and carefully considered surfaces establish "
+        "a coherent physical language.");
+
+    addPrinciple(
+        3,
+        "PRINCIPLE 03",
+        "Meaningful illumination",
+        "Light communicates.",
+        "Illumination reveals interaction, focus and state. "
+        "It should reinforce understanding rather than "
+        "exist purely as decoration.");
+
+    addPrinciple(
+        4,
+        "PRINCIPLE 04",
+        "Natural accessibility",
+        "Clarity is fundamental.",
+        "Legible typography, distinguishable states, "
+        "keyboard navigation and adaptable appearances "
+        "should be integral to the interface from the beginning.");
+
+    addPrinciple(
+        5,
+        "PRINCIPLE 05",
+        "Human comfort",
+        "Comfort is a function, not a decoration.",
+        "Rich materials, generous proportions, thoughtful "
+        "illumination and responsive interactions should "
+        "create an inviting computing experience. Neither "
+        "ornamentation nor minimalism is an objective "
+        "in itself.");
+
+    heading(philosophy, "From philosophy to practice");
+
+    auto* exploreMaterials =
+        philosophy->addChild<FeatureCard>(
+            "folder",
+            "Explore SoftGlass",
+            "Discover how these principles become "
+            "materials, surfaces and interactive controls.");
+
+    exploreMaterials->setLayoutHints({.fillWidth = true});
+
+    exploreMaterials->onActivated = [this] {
+        m_header->setCurrentIndex(SoftGlass);
+    };
+
+    auto* appearancePage = makePage(&routes[Appearance]);
 
     auto* appearanceTitle =
         appearancePage->addChild<Label>("Appearance");
@@ -2211,14 +2625,14 @@ Gallery::Gallery(Window& window, bool captureMode)
                 : FloatingAnchor::TopCenter);
     };
 
-    auto* portfolio = makePage();
+    auto* portfolio = makePage(&routes[ProductPortfolio]);
     heading(portfolio, "Nord Software");
     auto* portfolioDescription = portfolio->addChild<Label>(
         "Explore the Nord Software ecosystem. "
         "Product showcases will be developed here.");
     portfolioDescription->setWrap(true);
 
-    auto* roadmap = makePage();
+    auto* roadmap = makePage(&routes[Roadmap]);
     heading(roadmap, "Development Roadmap");
     auto* roadmapDescription = roadmap->addChild<Label>(
         "Explore implemented capabilities, experimental "
@@ -2257,25 +2671,12 @@ Gallery::Gallery(Window& window, bool captureMode)
             collapsed ? 50. : 12.);
     };
 
+    routes[Overview] = overviewScroll;
+    routes[WritingCanvas] = canvas;
+
     const std::vector<View*> destinations = captureMode
         ? std::vector<View*>{scrollPages.front()}
-        : std::vector<View*>{
-            overviewScroll,
-            scrollPages[1],  // SoftGlass
-            scrollPages[9],  // Iconography
-            scrollPages[8],  // Motion
-            scrollPages[10], // Appearance
-            scrollPages[2],  // Controls
-            scrollPages[6],  // Inputs
-            scrollPages[3],  // Navigation
-            scrollPages[4],  // Surfaces
-            scrollPages[5],  // Data Presentation
-            scrollPages[7],  // Feedback
-            scrollPages[0],  // Dashboard
-            canvas,
-            scrollPages[11], // Product Portfolio
-            scrollPages[12]  // Roadmap
-        };
+        : routes;
 
     const auto selectPage = [
         destinations, scrollPages, overviewScroll, navigation, canvas
