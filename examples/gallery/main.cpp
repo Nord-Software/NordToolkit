@@ -297,6 +297,171 @@ private:
     int m_variant;
 };
 
+// Editorial illustrations rendered with the actual SoftGlass materials.
+class MaterialIllustration : public View
+{
+public:
+    enum class Kind {
+        Resin,
+        Depth,
+        Dewdrop,
+        Illumination
+    };
+
+    explicit MaterialIllustration(Kind kind)
+        : m_kind(kind)
+    {
+    }
+
+    SizeF sizeHint() const override
+    {
+        return {600., 180.};
+    }
+
+    double heightForWidth(double width) const override
+    {
+        return std::clamp(width * .32, 110., 220.);
+    }
+
+protected:
+    void paint(Painter& painter) override
+    {
+        const auto bounds = localRect();
+        const auto& theme = Theme::current();
+
+        const auto colors = softGlassColors(
+            theme.palette.value_or(SoftGlassPalette::Boreal),
+            theme.darkMode);
+
+        const double scale = std::min(
+            bounds.width / 600.,
+            bounds.height / 180.);
+
+        if (scale <= 0.)
+            return;
+
+        const double ox = (bounds.width - 600. * scale) / 2.;
+        const double oy = (bounds.height - 180. * scale) / 2.;
+
+        const auto rect = [&](double x, double y,
+                              double w, double h) -> RectF {
+            return {
+                ox + x * scale,
+                oy + y * scale,
+                w * scale,
+                h * scale
+            };
+        };
+
+        painter.save();
+        painter.clip(bounds);
+
+        switch (m_kind) {
+        case Kind::Resin: {
+            const Color pigments[] = {
+                colors.atmosphere,
+                colors.pigment,
+                colors.accent,
+                colors.emission
+            };
+
+            for (int i = 0; i < 4; ++i) {
+                paintSoftGlassMaterial(
+                    painter,
+                    rect(35 + i * 140, 32, 110, 116),
+                    24 * scale,
+                    SoftGlassMaterial::Resin,
+                    theme,
+                    SoftGlassProfile::Automatic,
+                    pigments[i]);
+            }
+            break;
+        }
+
+        case Kind::Depth: {
+            paintSoftGlassMaterial(
+                painter, rect(18, 12, 564, 156),
+                24 * scale,
+                SoftGlassMaterial::Toolbar, theme);
+
+            const SoftGlassMaterial states[] = {
+                SoftGlassMaterial::Resin,
+                SoftGlassMaterial::Inset,
+                SoftGlassMaterial::Engaged
+            };
+
+            for (int i = 0; i < 3; ++i) {
+                const auto tile = rect(
+                    54 + i * 174, 38, 144, 104);
+
+                paintSoftGlassMaterial(
+                    painter, tile, 22 * scale,
+                    states[i], theme);
+
+                painter.fillEllipse(
+                    rect(105 + i * 174, 69, 42, 42),
+                    colors.engraved.withAlpha(.75));
+            }
+            break;
+        }
+
+        case Kind::Dewdrop: {
+            paintSoftGlassMaterial(
+                painter, rect(24, 14, 552, 152),
+                24 * scale,
+                SoftGlassMaterial::Toolbar, theme);
+
+            paintSoftGlassDewdrop(
+                painter, rect(45, 34, 270, 48),
+                24 * scale, .25, theme,
+                DewdropSurface::Field);
+
+            paintSoftGlassDewdrop(
+                painter, rect(45, 98, 270, 48),
+                24 * scale, .85, theme,
+                DewdropSurface::Field);
+
+            paintSoftGlassDewdrop(
+                painter, rect(340, 28, 210, 124),
+                20 * scale, .5, theme,
+                DewdropSurface::Popup);
+
+            for (int i = 0; i < 3; ++i) {
+                painter.fillRoundedRect(
+                    rect(360, 47 + i * 34, 155, 7),
+                    3 * scale,
+                    colors.ink.withAlpha(.55));
+            }
+            break;
+        }
+
+        case Kind::Illumination: {
+            for (int i = 0; i < 5; ++i) {
+                const double value = i / 4.;
+                const double x = 30 + i * 112;
+
+                paintSoftGlassValueHandle(
+                    painter,
+                    rect(x + 12, 22, 72, 72),
+                    36 * scale,
+                    value, true, theme);
+
+                paintSoftGlassValueTrack(
+                    painter,
+                    rect(x, 125, 96, 16),
+                    value, value, true, theme);
+            }
+            break;
+        }
+        }
+
+        painter.restore();
+    }
+
+private:
+    Kind m_kind;
+};
+
 class MaterialSample : public View
 {
 public:
@@ -776,7 +941,30 @@ Gallery::Gallery(Window& window, bool captureMode)
         return captureMode ? dashboardPage : makePage(&routes[destination]);
     };
 
-    auto* materialPage = categoryPage(SoftGlass);
+    Column* materialPage = dashboardPage;
+
+    if (!captureMode) {
+        auto* materialScroll =
+            root->contentPane()->addChild<ScrollView>();
+
+        materialScroll->setLayoutHints({
+            .fillWidth = true,
+            .fillHeight = true
+        });
+
+        materialScroll->setRevealFocusedChild(true);
+
+        auto* materialLayout =
+            materialScroll->setContent<ConstrainedColumn>(960.);
+
+        materialPage = materialLayout->content();
+        materialPage->setMargins(Margins::all(24));
+        materialPage->setSpacing(20.);
+
+        scrollPages.push_back(materialScroll);
+        contentPages.push_back(materialPage);
+        routes[SoftGlass] = materialScroll;
+    }
     auto* controlsPage = categoryPage(Controls);
     auto* navigationPage = categoryPage(Navigation);
     auto* surfacesPage = categoryPage(Surfaces);
@@ -1052,12 +1240,193 @@ Gallery::Gallery(Window& window, bool captureMode)
 
     page = materialPage;
 
-    if (Theme::current().palette) {
-        heading(page, "SoftGlass Material Laboratory");
+    if (!captureMode) {
+        const auto editorial = [](
+            Column* parent,
+            const char* text,
+            double size,
+            int weight)
+        {
+            auto* label = parent->addChild<Label>(text);
+            label->setFontSize(size);
+            label->setWeight(weight);
+            label->setWrap(true);
+            label->setLayoutHints({.fillWidth = true});
+            return label;
+        };
 
-        auto* materials = page->addChild<MaterialHousing>();
-        materials->setMargins(Margins::all(16));
-        materials->setSpacing(16);
+        auto* hero = page->addChild<FrostedSurface>(
+            FrostedRole::Navigation);
+
+        hero->setLayoutHints({.fillWidth = true});
+        hero->setMargins(Margins::all(26));
+        hero->setSpacing(14.);
+        hero->setCornerRadius(20.);
+        hero->setDensity(.82);
+
+        const ColorRecipe foreground{
+            [](const ColorProvider& provider) {
+                const auto& theme = Theme::current();
+                return softGlassColors(
+                    theme.palette.value_or(
+                        SoftGlassPalette::Boreal),
+                    provider.darkMode()).navText;
+            }
+        };
+
+        auto* eyebrow = editorial(
+            hero, "THE SOFTGLASS DESIGN LANGUAGE", 11., 600);
+
+        eyebrow->setLetterSpacing(2.);
+        eyebrow->setColor(foreground);
+
+        editorial(
+            hero, "Software with substance.",
+            36., 600)->setColor(foreground);
+
+        editorial(
+            hero,
+            "Light, material and depth in service of human comfort.",
+            20., 600)->setColor(foreground);
+
+        editorial(
+            hero,
+            "SoftGlass gives digital interfaces a physical "
+            "character through optical resin, pigmentation, "
+            "engraving and responsive illumination. These "
+            "qualities help people understand and comfortably "
+            "interact with their computing environment.",
+            14., 400)->setColor(foreground);
+
+        auto* artwork = hero->addChild<SoftGlassArtwork>();
+        artwork->setLayoutHints({.fillWidth = true});
+
+        editorial(page, "The material language", 26., 600);
+
+        const auto section = [&](
+            const char* number,
+            const char* title,
+            const char* statement,
+            const char* description,
+            MaterialIllustration::Kind kind)
+        {
+            auto* panel = page->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+            panel->setLayoutHints({.fillWidth = true});
+            panel->setMargins(Margins::all(22));
+            panel->setSpacing(12.);
+            panel->setCornerRadius(16.);
+
+            editorial(panel, number, 11., 600)
+                ->setLetterSpacing(2.);
+
+            editorial(panel, title, 24., 600);
+            editorial(panel, statement, 17., 600);
+
+            auto* illustration =
+                panel->addChild<MaterialIllustration>(kind);
+
+            illustration->setLayoutHints({.fillWidth = true});
+
+            editorial(panel, description, 14., 400);
+        };
+
+        section(
+            "MATERIAL 01",
+            "Optical resin",
+            "Color lives within the material.",
+            "Pigmentation, polished edges and optical depth "
+            "give surfaces their individual character while "
+            "maintaining a coherent material identity.",
+            MaterialIllustration::Kind::Resin);
+
+        section(
+            "MATERIAL 02",
+            "Physical depth",
+            "Geometry communicates purpose.",
+            "Raised controls invite interaction. Recessed "
+            "surfaces provide a sense of containment. Engaged "
+            "materials communicate an active relationship "
+            "between the user and the interface.",
+            MaterialIllustration::Kind::Depth);
+
+        section(
+            "MATERIAL 03",
+            "Dewdrop",
+            "Optical clarity within the interface.",
+            "Dewdrop surfaces distinguish fields and floating "
+            "interfaces through their optical character, "
+            "helping separate interactive content from its "
+            "surroundings.",
+            MaterialIllustration::Kind::Dewdrop);
+
+        section(
+            "MATERIAL 04",
+            "Illumination",
+            "Light carries information.",
+            "Graduated illumination communicates changing "
+            "values, focus and interaction states. Light "
+            "should complement other visual cues and remain "
+            "comfortable across different appearances.",
+            MaterialIllustration::Kind::Illumination);
+
+        editorial(
+            page, "Explore the material states", 26., 600);
+
+        editorial(
+            page,
+            "Compare how the same optical body responds "
+            "to different interaction states.",
+            14., 400);
+    }
+
+    if (Theme::current().palette) {
+        Column* laboratory = page;
+
+        if (!captureMode) {
+            auto* panel = page->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+            panel->setLayoutHints({.fillWidth = true});
+            panel->setMargins(Margins::all(22));
+            panel->setSpacing(12.);
+            panel->setCornerRadius(16.);
+
+            laboratory = panel;
+
+            auto* eyebrow = panel->addChild<Label>(
+                "MATERIAL LABORATORY");
+
+            eyebrow->setFontSize(11.);
+            eyebrow->setWeight(600);
+            eyebrow->setLetterSpacing(2.);
+
+            auto* title = panel->addChild<Label>(
+                "The optical body");
+
+            title->setFontSize(24.);
+            title->setWeight(600);
+            title->setWrap(true);
+            title->setLayoutHints({.fillWidth = true});
+
+            auto* statement = panel->addChild<Label>(
+                "One material. Six expressions.");
+
+            statement->setFontSize(17.);
+            statement->setWeight(600);
+            statement->setWrap(true);
+            statement->setLayoutHints({.fillWidth = true});
+        } else {
+            heading(page, "SoftGlass Material Laboratory");
+        }
+
+        auto* materials =
+            laboratory->addChild<MaterialHousing>();
+
+        materials->setLayoutHints({.fillWidth = true});
+        materials->setMargins(Margins::all(24));
+        materials->setSpacing(20);
 
         const auto sample = [&](const char* name,
                                 SoftGlassMaterial material,
@@ -1082,6 +1451,18 @@ Gallery::Gallery(Window& window, bool captureMode)
         sample("Engaged", SoftGlassMaterial::Engaged);
         sample("Disabled", SoftGlassMaterial::Disabled);
         sample("Focus", SoftGlassMaterial::Resin, true);
+
+        if (!captureMode) {
+            auto* description = laboratory->addChild<Label>(
+                "Each state preserves the identity of the "
+                "underlying material while communicating "
+                "availability, interaction, selection and "
+                "keyboard focus through depth and illumination.");
+
+            description->setFontSize(14.);
+            description->setWrap(true);
+            description->setLayoutHints({.fillWidth = true});
+        }
     }
 
     page = controlsPage;
