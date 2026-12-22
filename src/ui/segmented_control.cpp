@@ -271,26 +271,24 @@ double SegmentedControl::implicitItemWidth(size_t index) const
 
 SizeF SegmentedControl::sizeHint() const
 {
-    double width = 0;
+    double largest = 0.;
+
     for (size_t i = 0; i < m_segments.size(); ++i)
-        width += implicitItemWidth(i);
-    if (m_style == Style::Options &&
-        !m_segments.empty()) {
+        largest = std::max(largest, implicitItemWidth(i));
 
-        double largest = 0.;
+    const double count = double(m_segments.size());
 
-        for (size_t i = 0; i < m_segments.size(); ++i)
-            largest = std::max(
-                largest, implicitItemWidth(i));
+    // Equal-width segments must accommodate the widest item.
+    const double horizontalPadding = 24.;
 
-        width = (largest + 24.) * m_segments.size()
-            + itemSpacing() * (m_segments.size() - 1);
-    }
+    const double width = count > 0.
+        ? (largest + horizontalPadding) * count
+            + itemSpacing() * (count - 1.)
+        : 0.;
 
     return {
-        width + 2 * padding() +
-            Theme::current().smallSpacing,
-        m_contentHeight + 2 * padding()
+        width + 2. * padding(),
+        m_contentHeight + 2. * padding()
     };
 }
 
