@@ -391,12 +391,14 @@ public:
                 position.y,
                 width, height,
                 SDL_WINDOW_POPUP_MENU |
+                SDL_WINDOW_TRANSPARENT |
                 SDL_WINDOW_HIDDEN |
                 SDL_WINDOW_HIGH_PIXEL_DENSITY);
         } else {
             SDL_WindowFlags flags =
                 SDL_WINDOW_HIDDEN |
                 SDL_WINDOW_BORDERLESS |
+                SDL_WINDOW_TRANSPARENT |
                 SDL_WINDOW_HIGH_PIXEL_DENSITY;
 
             if (m_resizable)

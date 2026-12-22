@@ -7,6 +7,8 @@
 #include <vector>
 
 #include "include/core/SkCanvas.h"
+#include "include/core/SkRRect.h"
+#include "ui/window_chrome.h"
 #include "include/core/SkImage.h"
 #include "include/core/SkMatrix.h"
 #include "include/core/SkSurface.h"
@@ -630,6 +632,31 @@ void Window::paintContent(SkCanvas* canvas, const SkRegion* region)
             m_overlay->paintTree(painter, region);
         if (m_toolTip)
             m_toolTip->paintTree(painter, region);
+
+        // Remove framebuffer pixels outside the rounded window.
+        if (dynamic_cast<WindowChrome*>(m_contentView.get()) &&
+            !m_states.maximized &&
+            !m_states.fullScreen &&
+            !m_states.tiled) {
+
+            const auto bounds = SkRect::MakeWH(
+                target->imageInfo().width(),
+                target->imageInfo().height());
+
+            const auto radius = static_cast<SkScalar>(
+                Theme::current().windowRadius * m_scale);
+
+            target->save();
+            target->resetMatrix();
+
+            target->clipRRect(
+                SkRRect::MakeRectXY(bounds, radius, radius),
+                SkClipOp::kDifference,
+                true);
+
+            target->clear(SK_ColorTRANSPARENT);
+            target->restore();
+        }
     };
     if (region)
         repaint(canvas, *region, paintInside);
