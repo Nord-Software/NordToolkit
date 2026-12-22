@@ -1275,7 +1275,30 @@ Gallery::Gallery(Window& window, bool captureMode)
         contentPages.push_back(controlsPage);
         routes[Controls] = controlsScroll;
     }
-    auto* navigationPage = categoryPage(Navigation);
+    Column* navigationPage = dashboardPage;
+
+    if (!captureMode) {
+        auto* navigationScroll =
+            root->contentPane()->addChild<ScrollView>();
+
+        navigationScroll->setLayoutHints({
+            .fillWidth = true,
+            .fillHeight = true
+        });
+
+        navigationScroll->setRevealFocusedChild(true);
+
+        auto* navigationLayout =
+            navigationScroll->setContent<ConstrainedColumn>(960.);
+
+        navigationPage = navigationLayout->content();
+        navigationPage->setMargins(Margins::all(24));
+        navigationPage->setSpacing(20.);
+
+        scrollPages.push_back(navigationScroll);
+        contentPages.push_back(navigationPage);
+        routes[Navigation] = navigationScroll;
+    }
     auto* surfacesPage = categoryPage(Surfaces);
     auto* dataPage = categoryPage(DataPresentation);
     Column* inputsPage = dashboardPage;
@@ -2018,7 +2041,81 @@ Gallery::Gallery(Window& window, bool captureMode)
 
     page = navigationPage;
 
-    heading(page, "BreadcrumbView");
+    if (!captureMode) {
+        auto* hero = navigationPage->addChild<FrostedSurface>(
+            FrostedRole::Navigation);
+
+        hero->setLayoutHints({.fillWidth = true});
+        hero->setMargins(Margins::all(26));
+        hero->setSpacing(14.);
+        hero->setCornerRadius(20.);
+        hero->setDensity(0.82);
+
+        const auto addHeroLabel =
+            [hero](const char* text, double size, int weight) {
+                auto* label = hero->addChild<Label>(text);
+                label->setFontSize(size);
+                label->setWeight(weight);
+                label->setWrap(true);
+                label->setLayoutHints({.fillWidth = true});
+
+                label->setColor(ColorRecipe{
+                    [](const ColorProvider& provider) {
+                        const auto& theme = provider.theme();
+                        return softGlassColors(
+                            theme.palette.value_or(
+                                SoftGlassPalette::Boreal),
+                            theme.darkMode).navText;
+                    }});
+            };
+
+        addHeroLabel("NORD TOOLKIT / COMPONENTS", 11, 600);
+        addHeroLabel("A natural sense of place.", 36, 600);
+        addHeroLabel(
+            "Clear destinations. Continuous orientation.",
+            20, 600);
+        addHeroLabel(
+            "Navigation should reveal the structure of an "
+            "application while helping people understand "
+            "where they are and where they can go.",
+            14, 400);
+    }
+
+    const auto navigationPanel =
+        [navigationPage, captureMode](
+            const char* title,
+            const char* description) -> Column* {
+
+            if (captureMode) {
+                heading(navigationPage, title);
+                return navigationPage;
+            }
+
+            auto* panel =
+                navigationPage->addChild<FrostedSurface>(
+                    FrostedRole::Structural);
+
+            panel->setLayoutHints({.fillWidth = true});
+            panel->setMargins(Margins::all(22));
+            panel->setSpacing(16.);
+            panel->setCornerRadius(16.);
+
+            auto* label = panel->addChild<Label>(title);
+            label->setFontSize(24);
+            label->setWeight(600);
+            label->setWrap(true);
+
+            auto* copy = panel->addChild<Label>(description);
+            copy->setWrap(true);
+            copy->setLayoutHints({.fillWidth = true});
+
+            return panel;
+        };
+
+    page = navigationPanel(
+        "Breadcrumb navigation",
+        "Navigate hierarchical information through an "
+        "interactive path with contextual destinations.");
 
     {
         const std::vector<BreadcrumbChoice> vehicleChoices{
@@ -2106,28 +2203,105 @@ Gallery::Gallery(Window& window, bool captureMode)
                     "Current location: Vehicle 1182");
             };
 
-        heading(page, "Deep path / automatic overflow");
+    }
 
-        auto* deep =
-            page->addChild<BreadcrumbView>();
+    if (!captureMode) {
+        page = navigationPanel(
+            "Sidebar navigation",
+            "Persistent destinations and expandable groups "
+            "organize an application's primary workspaces.");
 
-        deep->setLayoutHints({.fillWidth = true});
-
-        deep->setPath({
-            {"home", "Dashboard", {}},
-            {"finance", "Finance", {}},
-            {"accounts", "Accounts", {}},
-            {"receivable", "Accounts Receivable", {}},
-            {"invoices", "Invoices", {}},
-            {"q4", "Q4", {}},
-            {"invoice-2048", "INV-2048", {}}
+        auto* stage = row(page);
+        stage->setLayoutHints({
+            .fillWidth = true,
+            .preferredHeight = 400.
         });
 
-        deep->onNavigate =
-            [deep](size_t index, const std::string&) {
-                auto path = deep->path();
-                path.resize(index + 1);
-                deep->setPath(std::move(path));
+        auto* sidebar = stage->addChild<Sidebar>();
+        sidebar->setLayoutHints({
+            .fillHeight = true,
+            .preferredWidth = 220.
+        });
+        sidebar->setMargins(Margins::all(12));
+        sidebar->setCornerRadius(16.);
+
+        sidebar->addDestination("Overview", "grid");
+
+        auto* library = sidebar->addGroup("Library");
+        library->addDestination("Documents", "folder");
+        library->addDestination("Notes", "notebook");
+        library->addDestination("Images", "image");
+
+        auto* tools = sidebar->addGroup("Tools");
+        tools->addDestination("Search", "search");
+        tools->addDestination("Security", "lock");
+
+        auto* destination =
+            stage->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+        destination->setLayoutHints({
+            .fillWidth = true,
+            .fillHeight = true
+        });
+        destination->setMargins(Margins::all(20));
+        destination->setSpacing(12.);
+        destination->setCornerRadius(16.);
+
+        auto* title =
+            destination->addChild<Label>("Overview");
+
+        title->setFontSize(24);
+        title->setWeight(600);
+        title->setWrap(true);
+
+        auto* description = destination->addChild<Label>(
+            "Select a destination to explore the sidebar.");
+
+        description->setWrap(true);
+        description->setLayoutHints({.fillWidth = true});
+
+        sidebar->onCurrentChanged =
+            [title, description](int index) {
+                const std::vector<std::string> names{
+                    "Overview", "Documents", "Notes",
+                    "Images", "Search", "Security"
+                };
+
+                if (index < 0 || index >= int(names.size()))
+                    return;
+
+                title->setText(names[index]);
+                description->setText(
+                    "Current workspace: " + names[index]);
+            };
+
+        sidebar->setCurrentIndex(0);
+
+        page = navigationPanel(
+            "Tab navigation",
+            "Switch between related views without leaving "
+            "the current workspace.");
+
+        auto* navigationTabs = page->addChild<TabBar>(
+            std::vector<std::string>{
+                "Overview", "Activity", "Details"
+            });
+
+        navigationTabs->setLayoutHints({.fillWidth = true});
+
+        auto* tabStatus =
+            page->addChild<Label>("Current view: Overview");
+
+        navigationTabs->onCurrentChanged =
+            [tabStatus](int index) {
+                const std::vector<std::string> names{
+                    "Overview", "Activity", "Details"
+                };
+
+                if (index >= 0 && index < int(names.size()))
+                    tabStatus->setText(
+                        "Current view: " + names[index]);
             };
     }
 
