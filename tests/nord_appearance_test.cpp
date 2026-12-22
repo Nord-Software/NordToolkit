@@ -228,7 +228,7 @@ TEST_F(NordAppearanceTest, CutefishRespectsFontOverride)
 
 TEST_F(NordAppearanceTest, BuiltinThemeRegistry)
 {
-    EXPECT_EQ(builtinThemes().size(), 4u);
+    EXPECT_EQ(builtinThemes().size(), 5u);
 
     for (const auto& definition : builtinThemes()) {
         EXPECT_EQ(
