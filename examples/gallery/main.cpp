@@ -1299,7 +1299,30 @@ Gallery::Gallery(Window& window, bool captureMode)
         contentPages.push_back(navigationPage);
         routes[Navigation] = navigationScroll;
     }
-    auto* surfacesPage = categoryPage(Surfaces);
+    Column* surfacesPage = dashboardPage;
+
+    if (!captureMode) {
+        auto* surfacesScroll =
+            root->contentPane()->addChild<ScrollView>();
+
+        surfacesScroll->setLayoutHints({
+            .fillWidth = true,
+            .fillHeight = true
+        });
+
+        surfacesScroll->setRevealFocusedChild(true);
+
+        auto* surfacesLayout =
+            surfacesScroll->setContent<ConstrainedColumn>(960.);
+
+        surfacesPage = surfacesLayout->content();
+        surfacesPage->setMargins(Margins::all(24));
+        surfacesPage->setSpacing(20.);
+
+        scrollPages.push_back(surfacesScroll);
+        contentPages.push_back(surfacesPage);
+        routes[Surfaces] = surfacesScroll;
+    }
     auto* dataPage = categoryPage(DataPresentation);
     Column* inputsPage = dashboardPage;
 
@@ -2400,7 +2423,235 @@ Gallery::Gallery(Window& window, bool captureMode)
 
     page = surfacesPage;
 
-    heading(page, "Feature Cards");
+    if (!captureMode) {
+        auto* hero = surfacesPage->addChild<FrostedSurface>(
+            FrostedRole::Navigation);
+
+        hero->setLayoutHints({.fillWidth = true});
+        hero->setMargins(Margins::all(26));
+        hero->setSpacing(14.);
+        hero->setCornerRadius(20.);
+        hero->setDensity(0.82);
+
+        const auto addHeroLabel =
+            [hero](const char* text, double size, int weight) {
+                auto* label = hero->addChild<Label>(text);
+                label->setFontSize(size);
+                label->setWeight(weight);
+                label->setWrap(true);
+                label->setLayoutHints({.fillWidth = true});
+
+                label->setColor(ColorRecipe{
+                    [](const ColorProvider& provider) {
+                        const auto& theme = provider.theme();
+                        return softGlassColors(
+                            theme.palette.value_or(
+                                SoftGlassPalette::Boreal),
+                            theme.darkMode).navText;
+                    }});
+            };
+
+        addHeroLabel("NORD TOOLKIT / COMPONENTS", 11, 600);
+        addHeroLabel("Spaces with substance.", 36, 600);
+        addHeroLabel(
+            "Material structure. Comfortable workspaces.",
+            20, 600);
+        addHeroLabel(
+            "SoftGlass surfaces organize information through "
+            "physical depth, optical density and meaningful "
+            "relationships between interface elements.",
+            14, 400);
+    }
+
+    const auto surfacePanel =
+        [surfacesPage, captureMode](
+            const char* title,
+            const char* description) -> Column* {
+
+            if (captureMode) {
+                heading(surfacesPage, title);
+                return surfacesPage;
+            }
+
+            auto* panel =
+                surfacesPage->addChild<FrostedSurface>(
+                    FrostedRole::Structural);
+
+            panel->setLayoutHints({.fillWidth = true});
+            panel->setMargins(Margins::all(22));
+            panel->setSpacing(16.);
+            panel->setCornerRadius(16.);
+
+            auto* label = panel->addChild<Label>(title);
+            label->setFontSize(24);
+            label->setWeight(600);
+            label->setWrap(true);
+
+            auto* copy = panel->addChild<Label>(description);
+            copy->setWrap(true);
+            copy->setLayoutHints({.fillWidth = true});
+
+            return panel;
+        };
+
+    if (!captureMode) {
+        page = surfacePanel(
+            "Structural surfaces",
+            "Group related content into tangible containers "
+            "that establish a clear visual hierarchy.");
+
+        auto* examples = page->addChild<ContentGrid>(2, 240.);
+        examples->setLayoutHints({.fillWidth = true});
+
+        auto* workspace =
+            examples->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+        workspace->setLayoutHints({.fillWidth = true});
+        workspace->setMargins(Margins::all(20));
+        workspace->setSpacing(12.);
+        workspace->setCornerRadius(16.);
+
+        auto* workspaceTitle =
+            workspace->addChild<Label>("Workspace");
+
+        workspaceTitle->setFontSize(20);
+        workspaceTitle->setWeight(600);
+
+        auto* workspaceCopy = workspace->addChild<Label>(
+            "A structural container for everyday content.");
+
+        workspaceCopy->setWrap(true);
+        workspaceCopy->setLayoutHints({.fillWidth = true});
+
+        workspace->addChild<Button>("Open document");
+
+        auto* settings =
+            examples->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+        settings->setLayoutHints({.fillWidth = true});
+        settings->setMargins(Margins::all(20));
+        settings->setSpacing(12.);
+        settings->setCornerRadius(16.);
+
+        auto* settingsTitle =
+            settings->addChild<Label>("Preferences");
+
+        settingsTitle->setFontSize(20);
+        settingsTitle->setWeight(600);
+
+        settings->addChild<Switch>(
+            "Notifications")->setChecked(true);
+
+        settings->addChild<Switch>("Quiet mode");
+
+        page = surfacePanel(
+            "Floating surfaces",
+            "Elevated containers distinguish contextual tools "
+            "from the workspace beneath them.");
+
+        auto* housing =
+            page->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+        housing->setLayoutHints({.fillWidth = true});
+        housing->setMargins(Margins::all(12));
+        housing->setSpacing(8.);
+        housing->setCornerRadius(16.);
+
+        auto* workspaceLabel =
+            housing->addChild<Label>("MATERIAL WORKSPACE");
+
+        workspaceLabel->setFontSize(11);
+        workspaceLabel->setWeight(600);
+        workspaceLabel->setLetterSpacing(1.5);
+
+        auto* materialCanvas =
+            housing->addChild<FloatingCanvas>();
+
+        materialCanvas->setLayoutHints({
+            .fillWidth = true,
+            .preferredHeight = 360.
+        });
+
+        auto* floatingArtwork =
+            materialCanvas->content()
+                ->addChild<SoftGlassArtwork>();
+
+        floatingArtwork->setLayoutHints({
+            .fillWidth = true,
+            .fillHeight = true
+        });
+
+        floatingArtwork->setMaterialDensity(.65);
+
+        auto* inspector =
+            materialCanvas->addCollapsiblePanel(
+                FloatingAnchor::BottomRight,
+                "Quick adjustments");
+
+        inspector->enableAdaptiveContent(280., 300.);
+        inspector->setCornerRadius(16.);
+        inspector->setDensity(.78);
+
+        auto* floating = inspector->expandedContent();
+
+        floating->setSpacing(12.);
+
+
+        auto* adjustmentStatus =
+            floating->addChild<Label>("Material density: 65%");
+
+        auto* adjustment = floating->addChild<Slider>();
+        adjustment->setLayoutHints({.fillWidth = true});
+        adjustment->setValue(.65);
+
+        adjustment->onMoved =
+            [floatingArtwork, adjustmentStatus](double value) {
+                floatingArtwork->setMaterialDensity(value);
+                adjustmentStatus->setText(
+                    "Material density: " +
+                    std::to_string(int(value * 100. + .5)) +
+                    "%");
+            };
+
+        auto* automatic = floating->addChild<Switch>(
+            "Automatic adjustment");
+
+        automatic->setChecked(false);
+
+        automatic->onToggled =
+            [floatingArtwork, adjustment, adjustmentStatus](bool enabled) {
+                adjustment->setEnabled(!enabled);
+
+                const double value =
+                    enabled ? .82 : adjustment->value();
+
+                floatingArtwork->setMaterialDensity(value);
+
+                adjustmentStatus->setText(
+                    "Material density: " +
+                    std::to_string(int(value * 100. + .5)) +
+                    "%" + (enabled ? " (Automatic)" : ""));
+            };
+
+        auto* moveInspector =
+            floating->addChild<Button>("Move panel");
+
+        moveInspector->onClicked = [inspector] {
+            inspector->setAnchor(
+                inspector->anchor() ==
+                    FloatingAnchor::BottomRight
+                    ? FloatingAnchor::TopLeft
+                    : FloatingAnchor::BottomRight);
+        };
+    }
+
+    page = surfacePanel(
+        "Feature cards",
+        "Combine iconography, descriptive content and "
+        "interactive material states into reusable destinations.");
 
     auto* featureExamples = page->addChild<ContentGrid>(
         2, 180.);
@@ -2428,7 +2679,10 @@ Gallery::Gallery(Window& window, bool captureMode)
 
     disabledCard->setEnabled(false);
 
-    heading(page, "Dewdrop surfaces");
+    page = surfacePanel(
+        "Dewdrop surfaces",
+        "Recessed optical surfaces distinguish editable "
+        "fields and selection interfaces from surrounding content.");
 
     auto* search =
         page->addChild<SearchField>("Search documents");
@@ -2455,6 +2709,46 @@ Gallery::Gallery(Window& window, bool captureMode)
             });
 
     disabledDrop->setEnabled(false);
+
+    if (!captureMode) {
+        page = surfacePanel(
+            "Optical density",
+            "Adjust the density of a material surface to "
+            "explore different levels of visual separation.");
+
+        auto* sample =
+            page->addChild<FrostedSurface>(
+                FrostedRole::Navigation);
+
+        sample->setLayoutHints({.fillWidth = true});
+        sample->setMargins(Margins::all(24));
+        sample->setSpacing(12.);
+        sample->setCornerRadius(16.);
+        sample->setDensity(.82);
+
+        auto* densityArtwork =
+            sample->addChild<SoftGlassArtwork>();
+
+        densityArtwork->setLayoutHints({.fillWidth = true});
+        densityArtwork->setMaterialDensity(.82);
+
+        auto* densityStatus =
+            page->addChild<Label>("Material density: 82%");
+
+        auto* density = page->addChild<Slider>();
+        density->setLayoutHints({.fillWidth = true});
+        density->setValue(.82);
+
+        density->onMoved =
+            [densityArtwork, densityStatus](double value) {
+                densityArtwork->setMaterialDensity(value);
+
+                densityStatus->setText(
+                    "Material density: " +
+                    std::to_string(int(value * 100. + .5)) +
+                    "%");
+            };
+    }
 
     page = dataPage;
 
