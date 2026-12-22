@@ -857,6 +857,242 @@ private:
     double m_illumination = 0.;
 };
 
+
+class MotionSample : public View
+{
+public:
+    enum class Kind {
+        Continuity,
+        Illumination,
+        Compression,
+        Easing
+    };
+
+    MotionSample(Window* window, Kind kind)
+        : m_kind(kind)
+        , m_animation(window)
+    {
+        m_animation.setDuration(
+            std::chrono::milliseconds(650));
+
+        m_animation.setEasing(
+            kind == Kind::Easing
+                ? Animation::Easing::Linear
+                : Animation::Easing::InOutCubic);
+
+        m_animation.onUpdate = [this](double value) {
+            m_progress = m_start +
+                (m_target - m_start) * value;
+            requestPaint();
+        };
+    }
+
+    SizeF sizeHint() const override
+    {
+        return {600, 180};
+    }
+
+    double heightForWidth(double) const override
+    {
+        return m_kind == Kind::Easing ? 220. : 180.;
+    }
+
+    void setReducedMotion(bool reduced)
+    {
+        m_reduced = reduced;
+
+        if (reduced) {
+            m_animation.stop();
+            m_progress = m_target;
+            requestPaint();
+        }
+    }
+
+    void activate()
+    {
+        m_animation.stop();
+
+        if (m_kind == Kind::Easing) {
+            m_progress = 0.;
+            m_target = 1.;
+        } else {
+            m_target = m_target > 0.5 ? 0. : 1.;
+        }
+
+        m_start = m_progress;
+
+        if (m_reduced || Theme::current().reduceMotion) {
+            m_progress = m_target;
+            requestPaint();
+            return;
+        }
+
+        m_animation.start();
+    }
+
+protected:
+    void paint(Painter& painter) override
+    {
+        const auto& theme = Theme::current();
+        const auto colors = softGlassColors(
+            theme.palette.value_or(SoftGlassPalette::Boreal),
+            theme.darkMode);
+
+        const auto bounds = localRect();
+        const double w = bounds.width;
+        const double h = bounds.height;
+        const double t = m_progress;
+
+        if (w < 48. || h < 48.)
+            return;
+
+        paintSoftGlassMaterial(
+            painter, bounds, 16.,
+            SoftGlassMaterial::Toolbar, theme);
+
+        if (m_kind == Kind::Continuity) {
+            const double width =
+                64. + (std::min(w - 32., 420.) - 64.) * t;
+
+            const double height = 64. + 72. * t;
+
+            const RectF body{
+                (w - width) / 2.,
+                (h - height) / 2.,
+                width, height};
+
+            paintSoftGlassMaterial(
+                painter, body, 16.,
+                SoftGlassMaterial::Resin, theme);
+
+            painter.fillRoundedRect(
+                {body.x + 16., body.y + 16., 32., 32.},
+                8., colors.well);
+
+            painter.fillRoundedRect(
+                {body.x + 24., body.y + 24., 16., 16.},
+                4., colors.accent);
+
+            if (t > 0.15 && width > 100.) {
+                const double lineWidth = width - 80.;
+
+                painter.fillRoundedRect(
+                    {body.x + 64., body.y + 22.,
+                     lineWidth, 7.},
+                    3., colors.ink.withAlpha(t * 0.7));
+
+                painter.fillRoundedRect(
+                    {body.x + 64., body.y + 36.,
+                     lineWidth * 0.65, 5.},
+                    2., colors.secondary.withAlpha(t));
+            }
+
+            if (t > 0.5) {
+                painter.fillRoundedRect(
+                    {body.x + 16., body.y + 64.,
+                     width - 32., height - 80.},
+                    8., colors.well.withAlpha(t));
+            }
+        }
+
+        if (m_kind == Kind::Compression) {
+            const double width = std::min(144., w - 32.);
+            const RectF housing{
+                (w - width) / 2.,
+                (h - 112.) / 2.,
+                width, 112.};
+
+            paintSoftGlassMaterial(
+                painter, housing, 24.,
+                SoftGlassMaterial::Inset, theme);
+
+            const RectF body{
+                housing.x + 8. + 4. * t,
+                housing.y + 8. + 6. * t,
+                housing.width - 16. - 8. * t,
+                housing.height - 16. - 8. * t};
+
+            paintSoftGlassMaterial(
+                painter, body, 18.,
+                t > 0.85
+                    ? SoftGlassMaterial::Pressed
+                    : SoftGlassMaterial::Resin,
+                theme);
+
+            paintSoftGlassIllumination(
+                painter, body, 18., t, theme);
+
+            painter.fillRoundedRect(
+                {w / 2. - 18., h / 2. - 4. + 3. * t,
+                 36., 8.},
+                4., t > 0.
+                    ? softGlassValueLight(t, theme)
+                    : colors.engraved);
+        }
+
+        if (m_kind == Kind::Illumination) {
+            const RectF body{
+                (w - 112.) / 2.,
+                (h - 112.) / 2.,
+                112., 112.};
+
+            paintSoftGlassMaterial(
+                painter, body, 26.,
+                SoftGlassMaterial::Resin, theme);
+
+            paintSoftGlassIllumination(
+                painter, body, 26., t, theme);
+
+            const Color light = t > 0.
+                ? softGlassValueLight(t, theme)
+                : colors.engraved;
+
+            painter.fillEllipse(
+                {w / 2. - 16., h / 2. - 16.,
+                 32., 32.}, light);
+        }
+
+        if (m_kind == Kind::Easing) {
+            const double values[] = {
+                t,
+                1. - (1. - t) * (1. - t),
+                t < 0.5
+                    ? 4. * t * t * t
+                    : 1. - 4. * (1. - t) *
+                        (1. - t) * (1. - t),
+                t * t
+            };
+
+            for (int i = 0; i < 4; ++i) {
+                const double y = 20. + i * 48.;
+
+                paintSoftGlassMaterial(
+                    painter, {18., y, w - 36., 36.},
+                    12., SoftGlassMaterial::Inset, theme);
+
+                const double x =
+                    22. + (w - 72.) * values[i];
+
+                paintSoftGlassMaterial(
+                    painter, {x, y + 4., 28., 28.},
+                    9., SoftGlassMaterial::Resin, theme);
+
+                paintSoftGlassIllumination(
+                    painter, {x, y + 4., 28., 28.},
+                    9., 0.75, theme);
+            }
+        }
+    }
+
+private:
+    Kind m_kind;
+    Animation m_animation;
+    double m_progress = 0.;
+    double m_start = 0.;
+    double m_target = 0.;
+    bool m_reduced = false;
+};
+
 class Gallery
 {
 public:
@@ -870,6 +1106,7 @@ private:
     Window& m_window;
     ButtonGroup m_group;
     Animation m_motion;
+    bool m_galleryReducedMotion = false;
     std::unique_ptr<ConfirmDialog> m_confirm;
     std::unique_ptr<DialogWindow> m_details;
     std::unique_ptr<FileChooser> m_fileChooser;
@@ -1020,7 +1257,27 @@ Gallery::Gallery(Window& window, bool captureMode)
     auto* dataPage = categoryPage(DataPresentation);
     auto* inputsPage = categoryPage(Inputs);
     auto* feedbackPage = categoryPage(Feedback);
-    auto* motionPage = categoryPage(Motion);
+    Column* motionPage = dashboardPage;
+
+    if (!captureMode) {
+        auto* motionScroll =
+            root->contentPane()->addChild<ScrollView>();
+
+        motionScroll->setLayoutHints({
+            .fillWidth = true, .fillHeight = true});
+        motionScroll->setRevealFocusedChild(true);
+
+        auto* motionLayout =
+            motionScroll->setContent<ConstrainedColumn>(960.);
+
+        motionPage = motionLayout->content();
+        motionPage->setMargins(Margins::all(24));
+        motionPage->setSpacing(20.);
+
+        scrollPages.push_back(motionScroll);
+        contentPages.push_back(motionPage);
+        routes[Motion] = motionScroll;
+    }
     Column* iconsPage = dashboardPage;
 
     if (!captureMode) {
@@ -2423,6 +2680,329 @@ Gallery::Gallery(Window& window, bool captureMode)
 
     page = motionPage;
 
+    if (!captureMode) {
+        const auto editorial =
+            [](Column* parent, const std::string& text,
+               double size, int weight = 400) {
+                auto* label = parent->addChild<Label>(text);
+                label->setFontSize(size);
+                label->setWeight(weight);
+                label->setWrap(true);
+                label->setLayoutHints({.fillWidth = true});
+                return label;
+            };
+
+        auto* hero = page->addChild<FrostedSurface>(
+            FrostedRole::Navigation);
+
+        hero->setLayoutHints({.fillWidth = true});
+        hero->setMargins(Margins::all(26));
+        hero->setSpacing(14.);
+        hero->setCornerRadius(20.);
+        hero->setDensity(0.82);
+
+        const ColorRecipe foreground{
+            [](const ColorProvider& provider) {
+                const auto& theme = Theme::current();
+                return theme.palette
+                    ? softGlassColors(
+                        *theme.palette,
+                        provider.darkMode()).navText
+                    : theme.text;
+            }
+        };
+
+        auto* eyebrow = editorial(
+            hero, "THE SOFTGLASS DESIGN LANGUAGE", 11, 600);
+        eyebrow->setLetterSpacing(2.);
+        eyebrow->setColor(foreground);
+
+        editorial(hero, "Movement with meaning.", 36, 600)
+            ->setColor(foreground);
+
+        editorial(hero,
+            "Physical continuity. Responsive material. Human comfort.",
+            20, 600)->setColor(foreground);
+
+        editorial(hero,
+            "Motion reveals relationships between objects, "
+            "communicates changes in state and preserves a sense "
+            "of place. Every transition should serve the experience.",
+            14)->setColor(foreground);
+
+        hero->addChild<SoftGlassArtwork>()
+            ->setLayoutHints({.fillWidth = true});
+
+        editorial(page, "The principles of motion", 26, 600);
+
+        const auto principle =
+            [&](const char* number, const char* title,
+                const char* statement, const char* description) {
+                auto* panel = page->addChild<FrostedSurface>(
+                    FrostedRole::Structural);
+
+                panel->setLayoutHints({.fillWidth = true});
+                panel->setMargins(Margins::all(22));
+                panel->setSpacing(10.);
+                panel->setCornerRadius(16.);
+
+                editorial(panel, number, 11, 600)
+                    ->setLetterSpacing(2.);
+                editorial(panel, title, 24, 600);
+                editorial(panel, statement, 17, 600);
+                editorial(panel, description, 14);
+            };
+
+        principle("01 / CONTINUITY",
+            "Objects retain their identity.",
+            "Movement connects one state to another.",
+            "Surfaces should move, expand and settle naturally "
+            "rather than disappearing and reappearing without context.");
+
+        principle("02 / RESPONSIVENESS",
+            "Interaction has a physical response.",
+            "Material responds to intention.",
+            "Pressure, depth and illumination provide immediate "
+            "feedback, while transitions establish the resulting state.");
+
+        principle("03 / RHYTHM",
+            "Movement has a natural cadence.",
+            "Timing reflects the purpose of an interaction.",
+            "Acceleration and deceleration create comfortable "
+            "transitions without unnecessarily delaying the task.");
+
+        principle("04 / ACCESSIBILITY",
+            "Comfort takes precedence.",
+            "Motion is useful, never mandatory.",
+            "Reduced-motion experiences should communicate the "
+            "same information without unnecessary spatial movement.");
+
+        editorial(page, "Motion laboratory", 26, 600);
+        editorial(page,
+            "Explore the relationship between movement, optical "
+            "materials and the Toolkit animation engine.", 14);
+    }
+
+
+    if (!captureMode) {
+        auto* preferences = row(page);
+
+        preferences->addChild<Label>("Motion preference")
+            ->setWeight(600);
+
+        preferences->addStretch();
+
+        auto* preference =
+            preferences->addChild<SegmentedControl>(
+                std::vector<std::string>{
+                    "Full motion", "Reduced motion"});
+
+        preference->setCurrentIndex(
+            Theme::current().reduceMotion ? 1 : 0);
+
+        m_galleryReducedMotion =
+            Theme::current().reduceMotion;
+
+        std::vector<MotionSample*> samples;
+
+        const auto addSample =
+            [&](const char* title,
+                const char* description,
+                const char* action,
+                MotionSample::Kind kind) {
+
+                auto* panel = page->addChild<FrostedSurface>(
+                    FrostedRole::Structural);
+
+                panel->setLayoutHints({.fillWidth = true});
+                panel->setMargins(Margins::all(22));
+                panel->setSpacing(14.);
+                panel->setCornerRadius(16.);
+
+                auto* label = panel->addChild<Label>(title);
+                label->setFontSize(24);
+                label->setWeight(600);
+                label->setWrap(true);
+
+                auto* copy =
+                    panel->addChild<Label>(description);
+
+                copy->setWrap(true);
+                copy->setLayoutHints({.fillWidth = true});
+
+                auto* sample =
+                    panel->addChild<MotionSample>(
+                        &m_window, kind);
+
+                sample->setLayoutHints({.fillWidth = true});
+                sample->setReducedMotion(
+                    Theme::current().reduceMotion);
+
+                samples.push_back(sample);
+
+                auto* actions = row(panel);
+                auto* button =
+                    actions->addChild<Button>(action);
+
+                button->onClicked = [sample] {
+                    sample->activate();
+                };
+
+                return panel;
+            };
+
+        addSample(
+            "Spatial continuity",
+            "A single optical body expands into a larger "
+            "surface while preserving its visual identity.",
+            "Expand / collapse",
+            MotionSample::Kind::Continuity);
+
+        addSample(
+            "Optical response",
+            "Illumination develops inside the material "
+            "as its state changes.",
+            "Toggle illumination",
+            MotionSample::Kind::Illumination);
+
+        auto* easingPanel = addSample(
+            "Natural acceleration",
+            "Four objects travel the same distance in "
+            "650 milliseconds using different easing curves.",
+            "Compare easing",
+            MotionSample::Kind::Easing);
+
+        auto* legend = easingPanel->addChild<Label>(
+            "Top to bottom: Linear / Ease out / "
+            "Ease in-out / Ease in");
+
+        legend->setWrap(true);
+        legend->setRecessed(true);
+
+        addSample(
+            "Material compression",
+            "The optical body settles into its housing "
+            "as pressure increases. Depth and illumination "
+            "communicate the change in state.",
+            "Compress / release",
+            MotionSample::Kind::Compression);
+
+        preference->onCurrentChanged =
+            [this, samples](int index) {
+                m_galleryReducedMotion = index == 1;
+
+                if (m_galleryReducedMotion)
+                    m_motion.stop();
+                for (auto* sample : samples)
+                    sample->setReducedMotion(index == 1);
+            };
+    }
+
+
+    if (!captureMode) {
+        auto* panel = page->addChild<FrostedSurface>(
+            FrostedRole::Structural);
+
+        panel->setLayoutHints({.fillWidth = true});
+        panel->setMargins(Margins::all(22));
+        panel->setSpacing(14.);
+        panel->setCornerRadius(16.);
+
+        auto* title = panel->addChild<Label>(
+            "Layer choreography");
+        title->setFontSize(24);
+        title->setWeight(600);
+        title->setWrap(true);
+
+        auto* description = panel->addChild<Label>(
+            "A complete material surface moves, scales and "
+            "changes opacity as a single composited texture. "
+            "Its contents retain their spatial relationships.");
+
+        description->setWrap(true);
+        description->setLayoutHints({.fillWidth = true});
+
+        auto* housing = panel->addChild<FrostedSurface>(
+            FrostedRole::Structural);
+
+        housing->setLayoutHints({.fillWidth = true});
+        housing->setMargins(Margins::all(24));
+        housing->setCornerRadius(16.);
+        housing->setDensity(0.55);
+        housing->setClipsChildren(true);
+        housing->setChildClipRadius(16.);
+
+        auto* stage = row(housing);
+
+        auto* card = stage->addChild<FrostedSurface>(
+            FrostedRole::Structural);
+
+        card->setMargins(Margins::all(18));
+        card->setSpacing(12.);
+        card->setCornerRadius(16.);
+        card->setLayered(true);
+
+        auto* contents = row(card);
+
+        auto* tile =
+            contents->addChild<OpticalIconTile>("folder");
+
+        tile->setIllumination(0.65);
+
+        auto* copy = contents->addChild<Column>();
+        copy->setSpacing(6.);
+
+        auto* name = copy->addChild<Label>("Documents");
+        name->setFontSize(18);
+        name->setWeight(600);
+
+        copy->addChild<Label>("Composited surface")
+            ->setRecessed(true);
+
+        stage->addStretch();
+
+        auto* actions = row(panel);
+        auto* animate =
+            actions->addChild<Button>("Animate layer");
+
+        m_motion.setDuration(
+            std::chrono::milliseconds(600));
+        m_motion.setEasing(Animation::Easing::InOutCubic);
+        m_motion.setLoops(2);
+        m_motion.setAlternating(true);
+
+        m_motion.onUpdate = [card, housing](double value) {
+            const double travel = std::max(
+                0., housing->localRect().width -
+                    card->localRect().width - 48.);
+
+            card->setTransform({
+                {travel * value, 0},
+                1. - 0.1 * value});
+
+            card->setOpacity(1. - 0.35 * value);
+        };
+
+        animate->onClicked = [this, card] {
+            if (m_galleryReducedMotion ||
+                Theme::current().reduceMotion) {
+                m_motion.stop();
+                card->setTransform({{0, 0}, 1.});
+                card->setOpacity(
+                    card->opacity() > 0.9 ? 0.65 : 1.);
+                return;
+            }
+
+            m_motion.start();
+        };
+
+        auto* note = panel->addChild<Label>(
+            "Translation, scale and opacity are applied "
+            "to the entire layer without repainting its contents.");
+
+        note->setWrap(true);
+        note->setRecessed(true);
+    } else {
     heading(page, "Layers");
     Row* layers = row(page);
     Button* animate = layers->addChild<Button>("Animate");
@@ -2440,6 +3020,9 @@ Gallery::Gallery(Window& window, bool captureMode)
         card->setOpacity(1 - 0.4 * value);
     };
     animate->onClicked = [this] { m_motion.start(); };
+
+
+    }
 
     page = iconsPage;
 
