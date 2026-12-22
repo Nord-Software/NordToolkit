@@ -1795,14 +1795,93 @@ Gallery::Gallery(Window& window, bool captureMode)
 
     page = controlsPage;
 
-    heading(page, "Buttons");
+    auto* controlsRoot = controlsPage;
+
+    if (!captureMode) {
+        auto* hero = controlsRoot->addChild<FrostedSurface>(
+            FrostedRole::Navigation);
+
+        hero->setLayoutHints({.fillWidth = true});
+        hero->setMargins(Margins::all(26));
+        hero->setSpacing(14.);
+        hero->setCornerRadius(20.);
+        hero->setDensity(0.82);
+
+        const auto addHeroLabel =
+            [hero](const char* text, double size, int weight) {
+                auto* label = hero->addChild<Label>(text);
+                label->setFontSize(size);
+                label->setWeight(weight);
+                label->setWrap(true);
+                label->setLayoutHints({.fillWidth = true});
+
+                label->setColor(ColorRecipe{
+                    [](const ColorProvider& provider) {
+                        const auto& theme = provider.theme();
+                        return softGlassColors(
+                            theme.palette.value_or(
+                                SoftGlassPalette::Boreal),
+                            theme.darkMode).navText;
+                    }});
+            };
+
+        addHeroLabel("NORD TOOLKIT / COMPONENTS", 11, 600);
+        addHeroLabel("Interaction with intention.", 36, 600);
+        addHeroLabel(
+            "Tangible controls. Meaningful feedback.", 20, 600);
+        addHeroLabel(
+            "Explore the native controls that translate human "
+            "intention into software actions through physical "
+            "depth, illumination and responsive materials.",
+            14, 400);
+    }
+
+    const auto controlPanel =
+        [controlsRoot, captureMode](
+            const char* title,
+            const char* description) -> Column* {
+
+            if (captureMode) {
+                heading(controlsRoot, title);
+                return controlsRoot;
+            }
+
+            auto* panel =
+                controlsRoot->addChild<FrostedSurface>(
+                    FrostedRole::Structural);
+
+            panel->setLayoutHints({.fillWidth = true});
+            panel->setMargins(Margins::all(22));
+            panel->setSpacing(16.);
+            panel->setCornerRadius(16.);
+
+            auto* label = panel->addChild<Label>(title);
+            label->setFontSize(24);
+            label->setWeight(600);
+            label->setWrap(true);
+
+            auto* copy = panel->addChild<Label>(description);
+            copy->setWrap(true);
+            copy->setLayoutHints({.fillWidth = true});
+
+            return panel;
+        };
+
+
+    page = controlPanel(
+        "Buttons",
+        "Discrete actions expressed through optical resin, "
+        "physical pressure and immediate visual feedback.");
     Row* buttons = row(page);
     buttons->addChild<Button>("Button");
     Button* disabled = buttons->addChild<Button>("Disabled");
     disabled->setEnabled(false);
     buttons->addChild<Button>("With a tool tip")->setToolTip("A tool tip over the button");
 
-    heading(page, "Toggles");
+    page = controlPanel(
+        "Selection controls",
+        "Switches, checkboxes and radio buttons communicate "
+        "persistent states through depth and illumination.");
     Row* toggles = row(page);
     toggles->addChild<Switch>("Switch")->setChecked(true);
     toggles->addChild<Switch>("Off");
@@ -1830,7 +1909,10 @@ Gallery::Gallery(Window& window, bool captureMode)
         unavailable->addChild<Switch>("Disabled");
     disabledSwitch->setEnabled(false);
 
-    heading(page, "Values");
+    page = controlPanel(
+        "Linear controls",
+        "Continuous and stepped adjustments make numerical "
+        "values tangible through position and light.");
     Slider* slider = page->addChild<Slider>();
     slider->setValue(0.4);
     slider->setLayoutHints({.fillWidth = true});
@@ -1843,7 +1925,10 @@ Gallery::Gallery(Window& window, bool captureMode)
     ProgressBar* progress = page->addChild<ProgressBar>();
     progress->setValue(0.65);
     progress->setLayoutHints({.fillWidth = true});
-    heading(page, "Rotary controls");
+    page = controlPanel(
+        "Rotary controls",
+        "Physical dials provide compact, precise adjustment "
+        "with a natural relationship between rotation and value.");
 
     Row* dials = row(page);
 
@@ -1873,6 +1958,13 @@ Gallery::Gallery(Window& window, bool captureMode)
         progress->setValue(value);
         slider->setValue(value);
     };
+    if (!captureMode) {
+        page = controlPanel(
+            "Activity indicators",
+            "Communicate ongoing operations without interrupting "
+            "the user's attention.");
+    }
+
     Row* busy = row(page);
     busy->addChild<BusyIndicator>();
     busy->addChild<Label>("Working");
