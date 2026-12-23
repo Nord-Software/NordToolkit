@@ -74,9 +74,10 @@ public:
         const bool available =
             renderers.dialogGlassEnabled.value_or(false) &&
             !theme.reduceTransparency &&
-            window->backgroundGlassAvailable();
+            window->backgroundTransparencyAvailable();
 
-        if (available != m_available) {
+        if (!m_initialized || available != m_available) {
+            m_initialized = true;
             m_available = available;
 
             if (available) {
@@ -97,6 +98,7 @@ public:
         }
 
         if (!available ||
+            !window->backgroundGlassAvailable() ||
             bounds.width <= 0 ||
             bounds.height <= 0)
             return;
@@ -126,6 +128,7 @@ public:
     }
 
 private:
+    bool m_initialized = false;
     bool m_available = false;
     std::optional<RectF> m_bounds;
     std::optional<GlassMaterial> m_glass;
@@ -457,6 +460,7 @@ DialogWindow::DialogWindow(Window* parent, std::string title, double width)
     auto root = std::make_unique<Root>(this, std::move(title));
     m_root = root.get();
     m_window->setContentView(std::move(root));
+    m_window->setRoundedWindowClipping(true);
     m_window->setTransientParent(parent, true);
     m_window->onCloseRequested = [this] { close(); };
 }
@@ -632,6 +636,7 @@ private:
 void ConfirmDialog::show()
 {
     m_window = std::make_unique<Window>();
+    m_window->setRoundedWindowClipping(true);
     m_window->setBackgroundColor(ColorId::SecondBackground);
     m_window->setTransientParent(m_parent, true);
     m_window->setTitle(m_title);
