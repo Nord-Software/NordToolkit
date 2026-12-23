@@ -1,3 +1,10 @@
+#include <cstdlib>
+#include <string_view>
+
+#if !defined(NORD_TOOLKIT_PORTABLE_ONLY)
+#include "base/user_api.h"
+#endif
+
 #include "base/process.h"
 
 #if !defined(NORD_TOOLKIT_PORTABLE_ONLY)
@@ -1112,6 +1119,10 @@ private:
     ButtonGroup m_group;
     Animation m_motion;
     bool m_galleryReducedMotion = false;
+
+#if !defined(NORD_TOOLKIT_PORTABLE_ONLY)
+    std::unique_ptr<nord::base::UserApiClient> m_sessionApi;
+#endif
     std::unique_ptr<ConfirmDialog> m_confirm;
     std::unique_ptr<DialogWindow> m_details;
     std::unique_ptr<View> m_root;
@@ -3829,6 +3840,81 @@ Gallery::Gallery(Window& window, bool captureMode)
             "Motion is useful, never mandatory.",
             "Reduced-motion experiences should communicate the "
             "same information without unnecessary spatial movement.");
+
+        auto* screensaver = page->addChild<FrostedSurface>(
+            FrostedRole::Structural);
+
+        screensaver->setLayoutHints({.fillWidth = true});
+        screensaver->setMargins(Margins::all(22));
+        screensaver->setSpacing(14.);
+        screensaver->setCornerRadius(16.);
+
+        editorial(screensaver, "SYSTEM EXPERIENCE", 11, 600)
+            ->setLetterSpacing(2.);
+
+        editorial(screensaver, "Wallpaper & Screensaver", 26, 600);
+
+        editorial(screensaver,
+            "The SoftGlass landscape extends beyond the desktop. "
+            "When the session locks, its layered terrain becomes "
+            "an immersive environment, returning naturally to "
+            "the desktop upon authentication.", 14);
+
+        screensaver->addChild<SoftGlassArtwork>()
+            ->setLayoutHints({.fillWidth = true});
+
+        auto* screensaverActions = row(screensaver);
+        auto* screensaverButton =
+            screensaverActions->addChild<Button>(
+                "Start screensaver and lock");
+
+        screensaverButton->setEnabled(false);
+
+        auto* screensaverStatus = editorial(screensaver,
+            "Requires the NordOS session service.", 13);
+
+        screensaverStatus->setRecessed(true);
+
+#if !defined(NORD_TOOLKIT_PORTABLE_ONLY)
+        const char* transport =
+            std::getenv("NORD_USER_API_CHANNEL");
+
+        if (transport &&
+            std::string_view(transport) == "stdin-seqpacket-v1") {
+
+            m_sessionApi =
+                std::make_unique<nord::base::UserApiClient>(
+                    "org.nordos.toolkit-gallery");
+
+            screensaverButton->setEnabled(true);
+            screensaverStatus->setText(
+                "Experience the SoftGlass lock screen.");
+
+            screensaverButton->onClicked =
+                [this, screensaverButton, screensaverStatus] {
+                    screensaverButton->setEnabled(false);
+                    screensaverStatus->setText(
+                        "Requesting session lock...");
+
+                    const bool started = m_sessionApi->request(
+                        "session.lock", {},
+                        [screensaverButton, screensaverStatus](
+                            nord::base::UserApiClient::Result result) {
+                            screensaverButton->setEnabled(true);
+                            screensaverStatus->setText(
+                                result.ok
+                                    ? "Session lock requested."
+                                    : result.error);
+                        });
+
+                    if (!started) {
+                        screensaverButton->setEnabled(true);
+                        screensaverStatus->setText(
+                            "Session service unavailable.");
+                    }
+                };
+        }
+#endif
 
         editorial(page, "Motion laboratory", 26, 600);
         editorial(page,
