@@ -1,3 +1,9 @@
+#include "base/process.h"
+
+#if !defined(NORD_TOOLKIT_PORTABLE_ONLY)
+#include "base/mime_apps.h"
+#endif
+
 #include <initializer_list>
 #include "ui/softglass_artwork.h"
 #include "ui/breadcrumb_view.h"
@@ -1158,11 +1164,9 @@ Gallery::Gallery(Window& window, bool captureMode)
         Navigation,
         Surfaces,
         DataPresentation,
+        ContentDiscovery,
         Feedback,
-        Dashboard,
-        WritingCanvas,
-        ProductPortfolio,
-        Roadmap,
+        Credits,
         DestinationCount
     };
 
@@ -1181,15 +1185,10 @@ Gallery::Gallery(Window& window, bool captureMode)
     components->addDestination("Navigation", "folder");
     components->addDestination("Surfaces", "folder");
     components->addDestination("Data Presentation", "folder");
+    components->addDestination("Content Discovery", "grid");
     components->addDestination("Feedback", "folder");
 
-    auto* experiences = m_header->addGroup("Experiences", false);
-    experiences->addDestination("Dashboard", "folder");
-    experiences->addDestination("Writing Canvas", "folder");
-
-    auto* software = m_header->addGroup("Nord Software", false);
-    software->addDestination("Product Portfolio", "folder");
-    software->addDestination("Roadmap", "folder");
+    m_header->addDestination("Credits", "info");
 
     std::vector<ScrollView*> scrollPages;
     std::vector<Column*> contentPages;
@@ -1218,14 +1217,14 @@ Gallery::Gallery(Window& window, bool captureMode)
 
     std::vector<View*> routes(DestinationCount, nullptr);
 
-    auto* dashboardPage = makePage(&routes[Dashboard]);
-    m_page = dashboardPage;
+    auto* discoveryPage = makePage(&routes[ContentDiscovery]);
+    m_page = discoveryPage;
 
     const auto categoryPage = [&](Destination destination) -> Column* {
-        return captureMode ? dashboardPage : makePage(&routes[destination]);
+        return captureMode ? discoveryPage : makePage(&routes[destination]);
     };
 
-    Column* materialPage = dashboardPage;
+    Column* materialPage = discoveryPage;
 
     if (!captureMode) {
         auto* materialScroll =
@@ -1249,7 +1248,7 @@ Gallery::Gallery(Window& window, bool captureMode)
         contentPages.push_back(materialPage);
         routes[SoftGlass] = materialScroll;
     }
-    Column* controlsPage = dashboardPage;
+    Column* controlsPage = discoveryPage;
 
     if (!captureMode) {
         auto* controlsScroll =
@@ -1273,7 +1272,7 @@ Gallery::Gallery(Window& window, bool captureMode)
         contentPages.push_back(controlsPage);
         routes[Controls] = controlsScroll;
     }
-    Column* navigationPage = dashboardPage;
+    Column* navigationPage = discoveryPage;
 
     if (!captureMode) {
         auto* navigationScroll =
@@ -1297,7 +1296,7 @@ Gallery::Gallery(Window& window, bool captureMode)
         contentPages.push_back(navigationPage);
         routes[Navigation] = navigationScroll;
     }
-    Column* surfacesPage = dashboardPage;
+    Column* surfacesPage = discoveryPage;
 
     if (!captureMode) {
         auto* surfacesScroll =
@@ -1322,7 +1321,7 @@ Gallery::Gallery(Window& window, bool captureMode)
         routes[Surfaces] = surfacesScroll;
     }
     auto* dataPage = categoryPage(DataPresentation);
-    Column* inputsPage = dashboardPage;
+    Column* inputsPage = discoveryPage;
 
     if (!captureMode) {
         auto* inputsScroll =
@@ -1346,7 +1345,7 @@ Gallery::Gallery(Window& window, bool captureMode)
         contentPages.push_back(inputsPage);
         routes[Inputs] = inputsScroll;
     }
-    Column* feedbackPage = dashboardPage;
+    Column* feedbackPage = discoveryPage;
 
     if (!captureMode) {
         auto* feedbackScroll =
@@ -1371,7 +1370,7 @@ Gallery::Gallery(Window& window, bool captureMode)
 
         routes[Feedback] = feedbackScroll;
     }
-    Column* motionPage = dashboardPage;
+    Column* motionPage = discoveryPage;
 
     if (!captureMode) {
         auto* motionScroll =
@@ -1392,7 +1391,7 @@ Gallery::Gallery(Window& window, bool captureMode)
         contentPages.push_back(motionPage);
         routes[Motion] = motionScroll;
     }
-    Column* iconsPage = dashboardPage;
+    Column* iconsPage = discoveryPage;
 
     if (!captureMode) {
         auto* iconScroll =
@@ -1416,27 +1415,84 @@ Gallery::Gallery(Window& window, bool captureMode)
         routes[Iconography] = iconScroll;
     }
 
-    Column* page = dashboardPage;
+    Column* page = discoveryPage;
 
-    heading(page, "Nord Dashboard");
+    if (captureMode)
+        heading(page, "Content Discovery");
 
     {
         auto* dashboard = page->addChild<Column>();
 
         dashboard->setSpacing(
-            Theme::current().mediumSpacing);
+            captureMode ? Theme::current().mediumSpacing : 20.);
 
         dashboard->setLayoutHints({
             .fillWidth = true
         });
 
-        auto* search = dashboard->addChild<SearchField>(
-            "Search User Space");
+        Column* discovery = dashboard;
+
+        if (!captureMode) {
+            auto* welcome = dashboard->addChild<FrostedSurface>(
+                FrostedRole::Navigation);
+
+            welcome->setLayoutHints({.fillWidth = true});
+            welcome->setMargins(Margins::all(26));
+            welcome->setSpacing(10.);
+            welcome->setCornerRadius(20.);
+            welcome->setDensity(.82);
+
+            const ColorRecipe foreground{
+                [](const ColorProvider& provider) {
+                    return softGlassColors(
+                        Theme::current().palette.value_or(
+                            SoftGlassPalette::Boreal),
+                        provider.darkMode()).navText;
+                }
+            };
+
+            const auto addLabel = [&](
+                const char* text, double size, int weight)
+            {
+                auto* label = welcome->addChild<Label>(text);
+                label->setFontSize(size);
+                label->setWeight(weight);
+                label->setColor(foreground);
+                label->setWrap(true);
+                label->setLayoutHints({.fillWidth = true});
+                return label;
+            };
+
+            addLabel("NORD TOOLKIT / COMPONENTS", 11., 600)
+                ->setLetterSpacing(2.);
+
+            addLabel("Content within reach.", 36., 600);
+            addLabel(
+                "Recognizable previews. Natural discovery.",
+                20., 600);
+            addLabel(
+                "Explore content tiles, responsive grids, "
+                "category selection and searchable collections.",
+                14., 400);
+
+            auto* surface = dashboard->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+            surface->setLayoutHints({.fillWidth = true});
+            surface->setMargins(Margins::all(18));
+            surface->setSpacing(12.);
+            surface->setCornerRadius(16.);
+
+            discovery = surface;
+        }
+
+        auto* search = discovery->addChild<SearchField>(
+            "Search content");
 
         search->setLayoutHints({.fillWidth = true});
 
         auto* categories =
-            dashboard->addChild<SegmentedControl>(
+            discovery->addChild<SegmentedControl>(
                 std::vector<std::string>{
                     "All",
                     "Applications",
@@ -1458,13 +1514,61 @@ Gallery::Gallery(Window& window, bool captureMode)
             .fillWidth = true
         });
 
+        Label* resultStatus = nullptr;
+        Label* activityStatus = nullptr;
+
+        if (!captureMode) {
+            resultStatus = discovery->addChild<Label>(
+                "Showing all items");
+
+            resultStatus->setFontSize(12.);
+            resultStatus->setWrap(true);
+
+            auto* activity = dashboard->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+            activity->setLayoutHints({.fillWidth = true});
+            activity->setMargins(Margins::all(16));
+            activity->setCornerRadius(14.);
+            activity->setSpacing(6.);
+
+            auto* title = activity->addChild<Label>(
+                "Content tile activation");
+
+            title->setWeight(600);
+
+            activityStatus = activity->addChild<Label>(
+                "Activate a tile to observe its action callback.");
+
+            activityStatus->setWrap(true);
+            activityStatus->setLayoutHints({.fillWidth = true});
+        }
+
+        const auto sectionSurface = [&](Column* parent) -> Column* {
+            if (captureMode)
+                return parent;
+
+            auto* surface = parent->addChild<FrostedSurface>(
+                FrostedRole::Structural);
+
+            surface->setLayoutHints({.fillWidth = true});
+            surface->setMargins(Margins::all(18));
+            surface->setSpacing(12.);
+            surface->setCornerRadius(16.);
+
+            return surface;
+        };
+
+        auto* appSurface = sectionSurface(dashboard);
+        auto* documentSurface = sectionSurface(dashboard);
+
         // Full-width application and document sections.
 
-        auto* apps = dashboard->addChild<ContentSection>(
+        auto* apps = appSurface->addChild<ContentSection>(
             "Applications", 6, 86., 132., true);
 
         auto* documents =
-            dashboard->addChild<ContentSection>(
+            documentSurface->addChild<ContentSection>(
                 "Documents", 4, 120., 280., true);
 
         apps->setLayoutHints({.fillWidth = true});
@@ -1520,9 +1624,14 @@ Gallery::Gallery(Window& window, bool captureMode)
                 tile, name, category
             });
 
-            tile->onActivated = [] {
-                // Momentary action.
-                // Shell integration will launch or open the item.
+            tile->onActivated = [activityStatus, name, category] {
+                if (!activityStatus)
+                    return;
+
+                activityStatus->setText(
+                    std::string(category == 1
+                        ? "Application tile activated: "
+                        : "Content tile activated: ") + name);
             };
 
             return tile;
@@ -1616,7 +1725,8 @@ Gallery::Gallery(Window& window, bool captureMode)
 
         const auto refresh = [
             categories, search, entries,
-            apps, documents, music, videos, media
+            apps, documents, music, videos, media,
+            dashboard, appSurface, documentSurface, resultStatus
         ] {
             const int selected =
                 categories->currentIndex();
@@ -1633,6 +1743,7 @@ Gallery::Gallery(Window& window, bool captureMode)
             const auto query = lowercase(search->text());
 
             bool visible[5] = {};
+            int matches = 0;
 
             for (const auto& entry : *entries) {
                 const bool matchesCategory =
@@ -1649,9 +1760,27 @@ Gallery::Gallery(Window& window, bool captureMode)
 
                 entry.tile->setVisible(show);
 
-                if (show)
+                if (show) {
                     visible[entry.category] = true;
+                    ++matches;
+                }
             }
+
+            if (resultStatus) {
+                resultStatus->setText(
+                    matches == 0
+                        ? "No matching items. Try another search."
+                        : std::to_string(matches) +
+                            (matches == 1
+                                ? " matching item"
+                                : " matching items"));
+            }
+
+            if (appSurface != dashboard)
+                appSurface->setVisible(visible[1]);
+
+            if (documentSurface != dashboard)
+                documentSurface->setVisible(visible[2]);
 
             apps->setVisible(visible[1]);
             documents->setVisible(visible[2]);
@@ -1676,6 +1805,8 @@ Gallery::Gallery(Window& window, bool captureMode)
             categories->setCurrentIndex(2);
             refresh();
         };
+
+        refresh();
     }
 
 
@@ -3337,6 +3468,93 @@ Gallery::Gallery(Window& window, bool captureMode)
     area->setPadding(Margins::all(12));
     area->setLayoutHints({.fillWidth = true});
 
+    if (!captureMode) {
+        page = inputPanel(
+            "Extended text editing",
+            "A larger editing surface with floating tools "
+            "and caret-aware panel positioning.");
+
+        auto* canvas =
+            page->addChild<FloatingCanvas>();
+
+        canvas->setLayoutHints({
+            .fillWidth = true,
+            .preferredHeight = 520.
+        });
+
+        auto* editor = canvas->content()->addChild<TextArea>();
+
+        editor->setLayoutHints({
+            .fillWidth = true,
+            .fillHeight = true
+        });
+
+        editor->setPadding(Margins::all(24));
+
+        std::string manuscript =
+            "Chapter One\\n\\n";
+
+        for (int i = 0; i < 20; ++i) {
+            manuscript +=
+                "The morning came slowly over the water. "
+                "Beyond the harbor, the hills were still "
+                "covered in a familiar mist.\\n\\n";
+        }
+
+
+        editor->setText(manuscript);
+
+        editor->onCaretGeometryChanged = [editor, canvas] {
+            if (!editor->hasFocus())
+                return;
+
+            auto caret = editor->caretRectangle();
+
+            const auto position = canvas->mapFromWindow(
+                editor->mapToWindow(caret.topLeft()));
+
+            caret.x = position.x;
+            caret.y = position.y;
+
+            canvas->setProtectedRect(caret);
+        };
+
+
+        auto* tools =
+            canvas->addCollapsiblePanel(
+                FloatingAnchor::TopCenter,
+                "Tools");
+
+        auto* actions =
+            tools->expandedContent()->addChild<Row>();
+        actions->setSpacing(4.);
+
+        auto* status =
+            canvas->addPanel(FloatingAnchor::BottomRight);
+
+        auto* statusText =
+            status->addChild<Label>("Text editor");
+
+        auto* toggle =
+            actions->addChild<Button>("Status");
+
+        toggle->onClicked = [status] {
+            status->setRequestedVisible(
+                !status->requestedVisible());
+        };
+
+        auto* position =
+            actions->addChild<Button>("Move");
+
+        position->onClicked = [tools] {
+            tools->setAnchor(
+                tools->anchor() == FloatingAnchor::TopCenter
+                    ? FloatingAnchor::BottomCenter
+                    : FloatingAnchor::TopCenter);
+        };
+
+    }
+
     auto* feedbackRoot = feedbackPage;
 
     if (!captureMode) {
@@ -4239,7 +4457,7 @@ Gallery::Gallery(Window& window, bool captureMode)
 
     auto* introduction = hero->addChild<Label>(
         "A native foundation for purposeful computing. "
-        "Discover the materials, components and experiences "
+        "Discover the materials, components and principles "
         "that define Nord Software.");
     introduction->setColor(heroForeground);
 
@@ -4278,15 +4496,16 @@ Gallery::Gallery(Window& window, bool captureMode)
         "Explore native interface building blocks.",
         "folder", Controls);
 
+
     addLaunchCard(
-        "Experiences",
-        "See our design language in practical use.",
-        "search", Dashboard);
+        "Design Philosophy",
+        "Discover the principles behind purposeful computing.",
+        "book", DesignPhilosophy);
 
     addLaunchCard(
         "Nord Software",
-        "Discover our products and future direction.",
-        "info", ProductPortfolio);
+        "Meet the project and explore our open-source work.",
+        "info", Credits);
 
     auto* philosophyScroll =
         root->contentPane()->addChild<ScrollView>();
@@ -4721,102 +4940,195 @@ Gallery::Gallery(Window& window, bool captureMode)
     explanation->setWrap(true);
     explanation->setLayoutHints({.fillWidth = true});
 
-    auto* canvas =
-        root->contentPane()->addChild<FloatingCanvas>();
+    // Credits and upstream acknowledgments.
 
-    canvas->setLayoutHints({
+    auto* creditsScroll =
+        root->contentPane()->addChild<ScrollView>();
+
+    creditsScroll->setLayoutHints({
         .fillWidth = true,
         .fillHeight = true
     });
 
-    auto* editor = canvas->content()->addChild<TextArea>();
+    creditsScroll->setRevealFocusedChild(true);
 
-    editor->setLayoutHints({
-        .fillWidth = true,
-        .fillHeight = true
-    });
+    auto* creditsLayout =
+        creditsScroll->setContent<ConstrainedColumn>(960.);
 
-    editor->setPadding(Margins::all(24));
+    auto* credits = creditsLayout->content();
 
-    std::string manuscript =
-        "Chapter One\\n\\n";
+    credits->setMargins(Margins::all(24));
+    credits->setSpacing(20.);
 
-    for (int i = 0; i < 20; ++i) {
-        manuscript +=
-            "The morning came slowly over the water. "
-            "Beyond the harbor, the hills were still "
-            "covered in a familiar mist.\\n\\n";
-    }
+    scrollPages.push_back(creditsScroll);
+    contentPages.push_back(credits);
+    routes[Credits] = creditsScroll;
 
-
-    editor->setText(manuscript);
-
-    editor->onCaretGeometryChanged = [editor, canvas] {
-        if (!editor->hasFocus())
-            return;
-
-        auto caret = editor->caretRectangle();
-
-        const auto position = canvas->mapFromWindow(
-            editor->mapToWindow(caret.topLeft()));
-
-        caret.x = position.x;
-        caret.y = position.y;
-
-        canvas->setProtectedRect(caret);
+    const auto creditLabel = [](
+        Column* parent,
+        const char* text,
+        double size,
+        int weight)
+    {
+        auto* label = parent->addChild<Label>(text);
+        label->setFontSize(size);
+        label->setWeight(weight);
+        label->setWrap(true);
+        label->setLayoutHints({.fillWidth = true});
+        return label;
     };
 
+    auto* creditsHero = credits->addChild<FrostedSurface>(
+        FrostedRole::Navigation);
 
-    auto* tools =
-        canvas->addCollapsiblePanel(
-            FloatingAnchor::TopCenter,
-            "Tools");
+    creditsHero->setLayoutHints({.fillWidth = true});
+    creditsHero->setMargins(Margins::all(28));
+    creditsHero->setSpacing(14.);
+    creditsHero->setCornerRadius(20.);
+    creditsHero->setDensity(.82);
 
-    auto* actions =
-        tools->expandedContent()->addChild<Row>();
-    actions->setSpacing(4.);
+    creditLabel(
+        creditsHero, "INDEPENDENT SOFTWARE DEVELOPMENT",
+        11., 600)->setColor(heroForeground);
 
-    auto* status =
-        canvas->addPanel(FloatingAnchor::BottomRight);
+    creditLabel(
+        creditsHero, "Nord Software",
+        36., 600)->setColor(heroForeground);
 
-    auto* statusText =
-        status->addChild<Label>("Writing canvas");
+    creditLabel(
+        creditsHero, "Computing with purpose.",
+        20., 600)->setColor(heroForeground);
 
-    auto* toggle =
-        actions->addChild<Button>("Status");
+    creditLabel(
+        creditsHero,
+        "Building thoughtful software, comfortable interfaces "
+        "and native computing experiences.",
+        14., 400)->setColor(heroForeground);
 
-    toggle->onClicked = [status] {
-        status->setRequestedVisible(
-            !status->requestedVisible());
+    auto* creditsArtwork =
+        creditsHero->addChild<SoftGlassArtwork>();
+
+    creditsArtwork->setLayoutHints({.fillWidth = true});
+
+    auto* community = credits->addChild<FrostedSurface>(
+        FrostedRole::Structural);
+
+    community->setLayoutHints({.fillWidth = true});
+    community->setMargins(Margins::all(22));
+    community->setSpacing(12.);
+    community->setCornerRadius(16.);
+
+    creditLabel(community, "Explore our work", 24., 600);
+
+    creditLabel(
+        community,
+        "Discover our repositories, follow development, "
+        "report issues and contribute to Nord Software.",
+        14., 400);
+
+    creditLabel(
+        community,
+        "github.com/Nord-Software",
+        14., 600);
+
+    auto* github = community->addChild<Button>(
+        "Visit Nord Software on GitHub");
+
+    auto* linkStatus = community->addChild<Label>("");
+    linkStatus->setWrap(true);
+    linkStatus->setVisible(false);
+
+    github->onClicked = [linkStatus] {
+        constexpr auto url =
+            "https://github.com/Nord-Software";
+
+#if defined(NORD_TOOLKIT_PORTABLE_ONLY)
+
+#if defined(_WIN32)
+        const auto pid = nord::base::Process::startDetached(
+            "rundll32.exe", {"url.dll,FileProtocolHandler", url});
+#elif defined(__APPLE__)
+        const auto pid = nord::base::Process::startDetached(
+            "/usr/bin/open", {url});
+#else
+        const auto pid = nord::base::Process::startDetached(
+            "xdg-open", {url});
+#endif
+
+        linkStatus->setText(
+            pid > 0
+                ? "Browser launch requested."
+                : "Unable to open the browser. Visit the URL above.");
+
+#else
+        nord::base::mimeapps::openUri(url);
+
+        linkStatus->setText(
+            "Browser launch requested.");
+#endif
+
+        linkStatus->setVisible(true);
     };
 
-    auto* position =
-        actions->addChild<Button>("Move");
+    auto* acknowledgments = credits->addChild<FrostedSurface>(
+        FrostedRole::Structural);
 
-    position->onClicked = [tools] {
-        tools->setAnchor(
-            tools->anchor() == FloatingAnchor::TopCenter
-                ? FloatingAnchor::BottomCenter
-                : FloatingAnchor::TopCenter);
-    };
+    acknowledgments->setLayoutHints({.fillWidth = true});
+    acknowledgments->setMargins(Margins::all(22));
+    acknowledgments->setSpacing(12.);
+    acknowledgments->setCornerRadius(16.);
 
-    auto* portfolio = makePage(&routes[ProductPortfolio]);
-    heading(portfolio, "Nord Software");
-    auto* portfolioDescription = portfolio->addChild<Label>(
-        "Explore the Nord Software ecosystem. "
-        "Product showcases will be developed here.");
-    portfolioDescription->setWrap(true);
+    creditLabel(
+        acknowledgments, "Built on open-source foundations",
+        24., 600);
 
-    auto* roadmap = makePage(&routes[Roadmap]);
-    heading(roadmap, "Development Roadmap");
-    auto* roadmapDescription = roadmap->addChild<Label>(
-        "Explore implemented capabilities, experimental "
-        "features and planned development.");
-    roadmapDescription->setWrap(true);
+    creditLabel(
+        acknowledgments,
+        "Nord Toolkit builds upon the work of independent "
+        "developers and open-source communities.",
+        14., 400);
+
+    creditLabel(
+        acknowledgments, "Cutefish and Reion Wong", 17., 600);
+
+    creditLabel(
+        acknowledgments,
+        "Acknowledging the original toolkit foundations "
+        "and their contributors.",
+        14., 400);
+
+    creditLabel(
+        acknowledgments, "Skia", 17., 600);
+
+    creditLabel(
+        acknowledgments,
+        "High-performance graphics and rendering.",
+        14., 400);
+
+    creditLabel(
+        acknowledgments, "SDL3 and Wayland", 17., 600);
+
+    creditLabel(
+        acknowledgments,
+        "Portable application hosting and native "
+        "display infrastructure.",
+        14., 400);
+
+    creditLabel(
+        acknowledgments,
+        "Additional dependencies and their contributors "
+        "are acknowledged in the repository's license "
+        "and third-party attribution files.",
+        14., 400);
+
+    creditLabel(
+        credits,
+        "Nord Software / Nord Toolkit / SoftGlass",
+        11., 600);
 
     collapse->onClicked = [
         split = root.get(),
-        collapse, contentPages, about, navigation, canvas
+        collapse, contentPages, about, navigation
     ] {
         const bool collapsed = !split->isCollapsed();
 
@@ -4842,26 +5154,22 @@ Gallery::Gallery(Window& window, bool captureMode)
         about->setMargins(padding);
         navigation->setMargins(padding);
 
-        canvas->setTopInset(
-            collapsed ? 50. : 12.);
     };
 
     routes[Overview] = overviewScroll;
-    routes[WritingCanvas] = canvas;
 
     const std::vector<View*> destinations = captureMode
         ? std::vector<View*>{scrollPages.front()}
         : routes;
 
     const auto selectPage = [
-        destinations, scrollPages, overviewScroll, navigation, canvas
+        destinations, scrollPages, overviewScroll, navigation
     ](int index) {
         for (auto* scroll : scrollPages)
             scroll->setVisible(false);
 
         overviewScroll->setVisible(false);
         navigation->setVisible(false);
-        canvas->setVisible(false);
 
         if (index >= 0 &&
             static_cast<std::size_t>(index) < destinations.size())
