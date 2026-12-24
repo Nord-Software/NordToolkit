@@ -76,14 +76,21 @@ std::optional<State> dockState(uint32_t state)
 class TaskWatch final : public TrustedConnection::DockTasks
 {
 public:
-    TaskWatch(wayland::Connection& connection, cutefish_dock_tasks_v1* proxy, Changed changed)
+    TaskWatch(wayland::Connection& connection, cutefish_dock_tasks_v1* proxy, IdentifiedChanged changed)
         : m_connection(connection), m_proxy(proxy), m_changed(std::move(changed))
     {
         static constexpr cutefish_dock_tasks_v1_listener listener = {
             [](void* data, cutefish_dock_tasks_v1*, uint32_t token, const char* id, uint32_t state) {
                 auto notify = static_cast<TaskWatch*>(data)->m_changed;
                 if (auto value = dockState(state))
-                    notify(token, id, *value);
+                    notify(token, id, "", *value);
+            },
+            [](void* data, cutefish_dock_tasks_v1*,
+               uint32_t token, const char* id,
+               const char* registrationId, uint32_t state) {
+                auto notify = static_cast<TaskWatch*>(data)->m_changed;
+                if (auto value = dockState(state))
+                    notify(token, id, registrationId, *value);
             }
         };
         cutefish_dock_tasks_v1_add_listener(m_proxy, &listener, this);
@@ -113,7 +120,7 @@ public:
 private:
     wayland::Connection& m_connection;
     cutefish_dock_tasks_v1* m_proxy;
-    Changed m_changed;
+    IdentifiedChanged m_changed;
 };
 
 class DockWatch final : public TrustedConnection::DockApplication
@@ -158,6 +165,24 @@ private:
 
 std::unique_ptr<TrustedConnection::DockTasks> TrustedConnection::watchDockTasks(
     Window& dock, DockTasks::Changed changed)
+{
+    if (!changed)
+        return nullptr;
+
+    return watchIdentifiedDockTasks(
+        dock,
+        [notify = std::move(changed)](
+            uint32_t token,
+            const std::string& appId,
+            const std::string&,
+            DockApplication::State state) {
+            notify(token, appId, state);
+        });
+}
+
+std::unique_ptr<TrustedConnection::DockTasks>
+TrustedConnection::watchIdentifiedDockTasks(
+    Window& dock, DockTasks::IdentifiedChanged changed)
 {
     auto* shell = m_connection->shell();
     auto* window = dynamic_cast<wayland::WaylandWindow*>(dock.m_platform.get());

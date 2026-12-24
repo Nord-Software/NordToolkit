@@ -74,6 +74,12 @@ public:
     {
     public:
         using Changed = std::function<void(uint32_t, const std::string&, DockApplication::State)>;
+        using IdentifiedChanged = std::function<void(
+            uint32_t,
+            const std::string&,
+            const std::string&,
+            DockApplication::State)>;
+
         virtual ~DockTasks() = default;
         virtual void activate(uint32_t token) = 0;
         virtual void minimize(uint32_t token) = 0;
@@ -81,7 +87,13 @@ public:
     };
 
     // Null for an incompatible compositor. Destroy the watch before this connection.
-    std::unique_ptr<DockTasks> watchDockTasks(Window& dock, DockTasks::Changed changed);
+    std::unique_ptr<DockTasks> watchDockTasks(
+        Window& dock, DockTasks::Changed changed);
+
+    // Registration identity is empty for unidentified clients
+    // and older compositor versions.
+    std::unique_ptr<DockTasks> watchIdentifiedDockTasks(
+        Window& dock, DockTasks::IdentifiedChanged changed);
 
 private:
     friend class Window;
