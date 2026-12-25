@@ -662,6 +662,11 @@ bool Window::setDesktopRole(const std::string& outputName)
     return m_platform->setDesktopRole(outputName);
 }
 
+bool Window::setFloatingPanelRole(const std::string& outputName)
+{
+    return m_platform->setFloatingPanelRole(outputName);
+}
+
 bool Window::setDockRole(const std::string& outputName)
 {
     return m_platform->setDockRole(outputName);
