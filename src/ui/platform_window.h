@@ -145,6 +145,8 @@ public:
     virtual void setForeignParent(const std::string&, bool) {}
     // On the trusted connection: cutefish_shell_v1's desktop role.
     virtual bool setDesktopRole(const std::string&) { return false; }
+
+    virtual bool setFloatingPanelRole(const std::string&) { return false; }
     virtual bool setDockRole(const std::string&) { return false; }
     virtual void setShellOutput(const std::string&) {}
     virtual void activateShellSurface() {}

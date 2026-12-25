@@ -193,6 +193,7 @@ public:
     // cutefish_shell_v1 on a trusted connection: the desktop role on the
     // output, normal focus; before map().
     bool setDesktop(const std::string& outputName);
+    bool setFloatingPanel(const std::string& outputName);
     bool setDock(const std::string& outputName);
     bool isDock() const { return m_isDock; }
     bool setDockLayout(int reservedWidth, int surfaceWidth,

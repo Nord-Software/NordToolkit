@@ -53,3 +53,31 @@ TEST(ShellProtocolTest, DesktopInterfaceIsTheTrimmedOne)
         messages(xml, "cutefish_dock_tasks_v1", "event"),
         (std::vector<std::string>{"changed", "changed_identified"}));
 }
+
+
+TEST(ShellProtocolTest, FloatingPanelPreservesRoleCompatibility)
+{
+    std::ifstream file(CUTEFISH_TOOLKIT_PROTOCOL_DIR "/cutefish-shell-v1.xml");
+    ASSERT_TRUE(file.good());
+
+    std::stringstream stream;
+    stream << file.rdbuf();
+    const std::string xml = stream.str();
+
+    EXPECT_NE(xml.find(
+        "<interface name=\"cutefish_shell_v1\" version=\"7\">"),
+        std::string::npos);
+
+    EXPECT_NE(xml.find(
+        "<interface name=\"cutefish_shell_surface_v1\" version=\"7\">"),
+        std::string::npos);
+
+    EXPECT_NE(xml.find("<entry name=\"desktop\" value=\"0\""),
+        std::string::npos);
+
+    EXPECT_NE(xml.find("<entry name=\"dock\" value=\"1\" since=\"2\""),
+        std::string::npos);
+
+    EXPECT_NE(xml.find("<entry name=\"floating_panel\" value=\"2\" since=\"7\""),
+        std::string::npos);
+}

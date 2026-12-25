@@ -359,6 +359,11 @@ public:
     // name), normal focus; before show(). False without the shell interface.
     bool setDesktopRole(const std::string& outputName);
 
+    // Trusted floating panel, anchored to the upper-right output corner.
+    // Non-focusable; must be requested before show().
+    // Returns false without shell protocol version 7.
+    bool setFloatingPanelRole(const std::string& outputName);
+
     // Trusted dock role. Must be requested before show().
     // Returns false without shell protocol version 2.
     bool setDockRole(const std::string& outputName);
