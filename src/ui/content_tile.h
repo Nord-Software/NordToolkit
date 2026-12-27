@@ -26,6 +26,10 @@ public:
 
     void setSelected(bool selected);
 
+    // Optional maximum preview dimensions in logical pixels.
+    // Without a limit, the preview fills the material surface.
+    void setPreviewMaximumSize(std::optional<SizeF> size);
+
     void setPreviewPigment(std::optional<Color> pigment)
     {
         m_previewPigment = pigment;
@@ -60,6 +64,7 @@ protected:
 private:
     View* m_preview = nullptr;
     RectF m_previewBounds{};
+    std::optional<SizeF> m_previewMaximumSize;
     std::optional<Color> m_previewPigment;
     Label* m_title = nullptr;
     Label* m_subtitle = nullptr;

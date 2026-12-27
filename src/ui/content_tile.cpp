@@ -65,6 +65,13 @@ void ContentTile::setSelected(bool selected)
     requestPaint();
 }
 
+void ContentTile::setPreviewMaximumSize(std::optional<SizeF> size)
+{
+    m_previewMaximumSize = size;
+    requestLayout();
+    requestPaint();
+}
+
 SizeF ContentTile::sizeHint() const
 {
     const auto& theme = Theme::current();
@@ -172,6 +179,19 @@ void ContentTile::layout()
 
     if (m_preview) {
         auto artworkBounds = m_previewBounds;
+
+        if (m_previewMaximumSize) {
+            const double w = std::max(0.0, std::min(
+                artworkBounds.width, m_previewMaximumSize->width));
+            const double h = std::max(0.0, std::min(
+                artworkBounds.height, m_previewMaximumSize->height));
+
+            artworkBounds.x += (artworkBounds.width - w) / 2.0;
+            artworkBounds.y += (artworkBounds.height - h) / 2.0;
+            artworkBounds.width = w;
+            artworkBounds.height = h;
+        }
+
         artworkBounds.y += contentOffset;
 
         m_preview->setGeometry(artworkBounds);

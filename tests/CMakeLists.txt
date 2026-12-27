@@ -47,6 +47,7 @@ add_executable(nord-toolkit-tests
     clipboard_test.cpp
     color_profile_test.cpp
     color_test.cpp
+    content_tile_test.cpp
     controls_test.cpp
     drop_down_popup_test.cpp
     fast_blur_test.cpp
